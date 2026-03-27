@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import PageHeader from "@/components/PageHeader";
+import PremiumGate from "@/components/PremiumGate";
 import { Bot, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,7 @@ type Msg = { role: "user" | "assistant"; content: string };
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
 
-const AIAdvisor = () => {
+const AIChatContent = () => {
   const { user } = useAuth();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -42,7 +43,6 @@ const AIAdvisor = () => {
     setMessages((prev) => [...prev, userMsg]);
     setIsLoading(true);
 
-    // Save user message
     await supabase.from("chat_history").insert({ user_id: user.id, role: "user", content: userMsg.content });
 
     let assistantSoFar = "";
@@ -99,7 +99,6 @@ const AIAdvisor = () => {
         }
       }
 
-      // Save assistant message
       if (assistantSoFar) {
         await supabase.from("chat_history").insert({ user_id: user.id, role: "assistant", content: assistantSoFar });
       }
@@ -145,20 +144,10 @@ const AIAdvisor = () => {
 
           {messages.map((msg, i) => (
             <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-              <div
-                className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
-                  msg.role === "user"
-                    ? "bg-primary text-primary-foreground rounded-br-md"
-                    : "bg-card border border-border text-foreground rounded-bl-md"
-                }`}
-              >
+              <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${msg.role === "user" ? "bg-primary text-primary-foreground rounded-br-md" : "bg-card border border-border text-foreground rounded-bl-md"}`}>
                 {msg.role === "assistant" ? (
-                  <div className="prose prose-sm max-w-none">
-                    <ReactMarkdown>{msg.content}</ReactMarkdown>
-                  </div>
-                ) : (
-                  msg.content
-                )}
+                  <div className="prose prose-sm max-w-none"><ReactMarkdown>{msg.content}</ReactMarkdown></div>
+                ) : msg.content}
               </div>
             </div>
           ))}
@@ -179,14 +168,7 @@ const AIAdvisor = () => {
 
       <div className="px-5 py-3 border-t border-border bg-background">
         <div className="max-w-lg mx-auto flex gap-2">
-          <Input
-            placeholder="Tanya soalan pertanian..."
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && send()}
-            className="h-12 rounded-2xl flex-1"
-            disabled={isLoading}
-          />
+          <Input placeholder="Tanya soalan pertanian..." value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} className="h-12 rounded-2xl flex-1" disabled={isLoading} />
           <Button onClick={send} disabled={isLoading || !input.trim()} className="h-12 w-12 rounded-2xl p-0 shrink-0">
             <Send className="w-5 h-5" />
           </Button>
@@ -195,5 +177,11 @@ const AIAdvisor = () => {
     </div>
   );
 };
+
+const AIAdvisor = () => (
+  <PremiumGate feature="AI Advisor">
+    <AIChatContent />
+  </PremiumGate>
+);
 
 export default AIAdvisor;
