@@ -12,8 +12,18 @@ export default {
         "2xl": "1400px",
       },
     },
+    fontFamily: {
+      sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+    },
     extend: {
       colors: {
+        farm: {
+          green: "hsl(var(--farm-green))",
+          "green-light": "hsl(var(--farm-green-light))",
+          yellow: "hsl(var(--farm-yellow))",
+          "yellow-light": "hsl(var(--farm-yellow-light))",
+          brown: "hsl(var(--farm-brown))",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
