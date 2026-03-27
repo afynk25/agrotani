@@ -1,0 +1,132 @@
+import { useState, useEffect } from "react";
+import PageHeader from "@/components/PageHeader";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { TrendingUp, TrendingDown, Minus, Loader2 } from "lucide-react";
+
+const COLORS = ["hsl(142, 55%, 35%)", "hsl(45, 90%, 55%)", "hsl(0, 72%, 51%)", "hsl(200, 60%, 50%)"];
+
+const Analitik = () => {
+  const { user } = useAuth();
+  const [hasilData, setHasilData] = useState<any[]>([]);
+  const [kosData, setKosData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+    const load = async () => {
+      const [hasilRes, kosRes] = await Promise.all([
+        supabase.from("hasil").select("*").eq("user_id", user.id).order("created_at", { ascending: true }),
+        supabase.from("kos").select("*").eq("user_id", user.id).order("created_at", { ascending: true }),
+      ]);
+      setHasilData(hasilRes.data || []);
+      setKosData(kosRes.data || []);
+      setLoading(false);
+    };
+    load();
+  }, [user]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const totalHasil = hasilData.reduce((s, h) => s + Number(h.pendapatan_rm), 0);
+  const totalKos = kosData.reduce((s, k) => s + Number(k.jumlah_rm), 0);
+  const untung = totalHasil - totalKos;
+  const margin = totalHasil > 0 ? (untung / totalHasil) * 100 : 0;
+
+  // Chart data
+  const hasilChart = hasilData.map((h, i) => ({
+    name: `#${i + 1}`,
+    hasil: Number(h.hasil_kg),
+    pendapatan: Number(h.pendapatan_rm),
+  }));
+
+  const kosByJenis = kosData.reduce((acc: Record<string, number>, k) => {
+    const j = k.jenis || "Lain-lain";
+    acc[j] = (acc[j] || 0) + Number(k.jumlah_rm);
+    return acc;
+  }, {});
+  const pieData = Object.entries(kosByJenis).map(([name, value]) => ({ name, value }));
+
+  const TrendIcon = untung > 0 ? TrendingUp : untung < 0 ? TrendingDown : Minus;
+  const trendColor = untung > 0 ? "text-primary" : untung < 0 ? "text-destructive" : "text-muted-foreground";
+
+  return (
+    <div className="min-h-screen pb-20 px-5 pt-6 max-w-lg mx-auto">
+      <PageHeader title="Analitik" subtitle="Prestasi pertanian anda" showBack={false} />
+
+      {/* Summary cards */}
+      <div className="grid grid-cols-2 gap-3 mb-5">
+        <div className="bg-card rounded-2xl p-4 border border-border">
+          <p className="text-xs text-muted-foreground font-medium">Jumlah Pendapatan</p>
+          <p className="text-xl font-extrabold text-primary mt-1">RM {totalHasil.toLocaleString("ms-MY")}</p>
+        </div>
+        <div className="bg-card rounded-2xl p-4 border border-border">
+          <p className="text-xs text-muted-foreground font-medium">Jumlah Kos</p>
+          <p className="text-xl font-extrabold text-destructive mt-1">RM {totalKos.toLocaleString("ms-MY")}</p>
+        </div>
+      </div>
+
+      {/* Profit card */}
+      <div className="bg-card rounded-2xl p-5 border border-border mb-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs text-muted-foreground font-medium">Keuntungan Bersih</p>
+            <p className={`text-2xl font-extrabold mt-1 ${trendColor}`}>
+              RM {Math.abs(untung).toLocaleString("ms-MY")}
+            </p>
+          </div>
+          <div className={`w-12 h-12 rounded-2xl bg-muted flex items-center justify-center ${trendColor}`}>
+            <TrendIcon className="w-6 h-6" />
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground mt-2">Margin: {margin.toFixed(1)}%</p>
+      </div>
+
+      {/* Hasil chart */}
+      {hasilChart.length > 0 && (
+        <div className="bg-card rounded-2xl p-4 border border-border mb-5">
+          <p className="text-sm font-bold text-foreground mb-3">📊 Trend Hasil (kg)</p>
+          <ResponsiveContainer width="100%" height={180}>
+            <BarChart data={hasilChart}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+              <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+              <YAxis tick={{ fontSize: 11 }} />
+              <Tooltip />
+              <Bar dataKey="hasil" fill="hsl(142, 55%, 35%)" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+
+      {/* Kos pie chart */}
+      {pieData.length > 0 && (
+        <div className="bg-card rounded-2xl p-4 border border-border mb-5">
+          <p className="text-sm font-bold text-foreground mb-3">📊 Pecahan Kos</p>
+          <ResponsiveContainer width="100%" height={200}>
+            <PieChart>
+              <Pie data={pieData} cx="50%" cy="50%" outerRadius={70} dataKey="value" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
+                {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+              </Pie>
+              <Tooltip />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+
+      {hasilChart.length === 0 && pieData.length === 0 && (
+        <div className="text-center py-12">
+          <p className="text-sm text-muted-foreground">Belum ada data. Gunakan kalkulator untuk mula merekod.</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Analitik;
