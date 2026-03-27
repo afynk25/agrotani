@@ -18,18 +18,31 @@ const AIChatContent = () => {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [context, setContext] = useState<any>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!user) return;
-    supabase
-      .from("chat_history")
-      .select("role, content")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: true })
-      .then(({ data }) => {
-        if (data) setMessages(data as Msg[]);
+    // Load chat history + user context
+    const load = async () => {
+      const [chatRes, tanahRes, hasilRes, kosRes, profileRes] = await Promise.all([
+        supabase.from("chat_history").select("role, content").eq("user_id", user.id).order("created_at", { ascending: true }),
+        supabase.from("tanah").select("keluasan").eq("user_id", user.id),
+        supabase.from("hasil").select("hasil_kg, pendapatan_rm").eq("user_id", user.id),
+        supabase.from("kos").select("jumlah_rm").eq("user_id", user.id),
+        supabase.from("profiles").select("nama, negeri, jenis_tanaman").eq("user_id", user.id).maybeSingle(),
+      ]);
+      if (chatRes.data) setMessages(chatRes.data as Msg[]);
+      setContext({
+        keluasan: (tanahRes.data || []).reduce((s, t) => s + Number(t.keluasan), 0),
+        hasil: (hasilRes.data || []).reduce((s, h) => s + Number(h.hasil_kg), 0),
+        pendapatan: (hasilRes.data || []).reduce((s, h) => s + Number(h.pendapatan_rm), 0),
+        kos: (kosRes.data || []).reduce((s, k) => s + Number(k.jumlah_rm), 0),
+        negeri: profileRes.data?.negeri || "",
+        jenisTanaman: profileRes.data?.jenis_tanaman || "",
       });
+    };
+    load();
   }, [user]);
 
   useEffect(() => {
@@ -53,7 +66,7 @@ const AIChatContent = () => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ messages: [...messages, userMsg] }),
+        body: JSON.stringify({ messages: [...messages, userMsg], context }),
       });
 
       if (!resp.ok) {
@@ -120,7 +133,7 @@ const AIChatContent = () => {
     <div className="flex flex-col h-screen pb-16">
       <div className="px-5 pt-6">
         <div className="flex items-center justify-between max-w-lg mx-auto">
-          <PageHeader title="AI Advisor" subtitle="Tanya pakar pertanian AI" />
+          <PageHeader title="AI Advisor Pro" subtitle="Pakar pertanian AI dengan konteks anda" />
           {messages.length > 0 && (
             <button onClick={clearHistory} className="text-muted-foreground hover:text-destructive">
               <Trash2 className="w-5 h-5" />
@@ -136,9 +149,17 @@ const AIChatContent = () => {
               <div className="w-16 h-16 rounded-2xl gradient-hero flex items-center justify-center mb-4">
                 <Bot className="w-8 h-8 text-primary-foreground" />
               </div>
-              <p className="text-sm text-muted-foreground max-w-xs">
-                Tanya apa sahaja tentang pertanian padi. Contoh: "Baja apa sesuai untuk tanah 2 relong?"
+              <p className="text-sm font-bold text-foreground mb-2">AI Advisor Pro</p>
+              <p className="text-xs text-muted-foreground max-w-xs">
+                AI menggabungkan data tanah, hasil, kos dan cuaca anda untuk cadangan paling tepat.
               </p>
+              <div className="flex flex-wrap gap-2 mt-4 justify-center">
+                {["Cadangan baja bulan ini?", "Anggar hasil musim depan", "Kos terlalu tinggi, apa solusi?"].map((q) => (
+                  <button key={q} onClick={() => { setInput(q); }} className="text-xs bg-accent text-accent-foreground px-3 py-2 rounded-xl hover:bg-accent/80">
+                    {q}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -179,7 +200,7 @@ const AIChatContent = () => {
 };
 
 const AIAdvisor = () => (
-  <PremiumGate feature="AI Advisor">
+  <PremiumGate feature="AI Advisor Pro">
     <AIChatContent />
   </PremiumGate>
 );

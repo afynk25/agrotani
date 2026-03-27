@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      aktiviti: {
+        Row: {
+          created_at: string
+          cycle_id: string
+          id: string
+          jenis: string
+          kos: number
+          nota: string | null
+          tarikh: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          cycle_id: string
+          id?: string
+          jenis?: string
+          kos?: number
+          nota?: string | null
+          tarikh?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          cycle_id?: string
+          id?: string
+          jenis?: string
+          kos?: number
+          nota?: string | null
+          tarikh?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aktiviti_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "tanaman_cycle"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_history: {
         Row: {
           content: string
@@ -91,29 +132,38 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_url: string | null
           created_at: string
           id: string
+          jenis_sawah: string
           jenis_tanaman: string
           nama: string
           negeri: string
+          pengalaman: number
           updated_at: string
           user_id: string
         }
         Insert: {
+          avatar_url?: string | null
           created_at?: string
           id?: string
+          jenis_sawah?: string
           jenis_tanaman?: string
           nama?: string
           negeri?: string
+          pengalaman?: number
           updated_at?: string
           user_id: string
         }
         Update: {
+          avatar_url?: string | null
           created_at?: string
           id?: string
+          jenis_sawah?: string
           jenis_tanaman?: string
           nama?: string
           negeri?: string
+          pengalaman?: number
           updated_at?: string
           user_id?: string
         }
@@ -172,6 +222,47 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      tanaman_cycle: {
+        Row: {
+          created_at: string
+          fasa_semasa: string
+          id: string
+          progress_percent: number
+          status: string
+          tanah_id: string | null
+          tarikh_mula: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          fasa_semasa?: string
+          id?: string
+          progress_percent?: number
+          status?: string
+          tanah_id?: string | null
+          tarikh_mula?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          fasa_semasa?: string
+          id?: string
+          progress_percent?: number
+          status?: string
+          tanah_id?: string | null
+          tarikh_mula?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tanaman_cycle_tanah_id_fkey"
+            columns: ["tanah_id"]
+            isOneToOne: false
+            referencedRelation: "tanah"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       zakat: {
         Row: {

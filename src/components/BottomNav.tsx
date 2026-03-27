@@ -1,12 +1,12 @@
-import { Home, MapPin, Calculator, Bot, ScanLine } from "lucide-react";
+import { Home, MapPin, BarChart3, Bot, User } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const navItems = [
   { path: "/", icon: Home, label: "Utama" },
-  { path: "/kira-luas", icon: MapPin, label: "Luas" },
-  { path: "/kira-hasil", icon: Calculator, label: "Hasil" },
+  { path: "/tanah", icon: MapPin, label: "Tanah" },
+  { path: "/analitik", icon: BarChart3, label: "Analitik" },
   { path: "/ai-advisor", icon: Bot, label: "AI" },
-  { path: "/scan", icon: ScanLine, label: "Scan" },
+  { path: "/profil", icon: User, label: "Profil" },
 ];
 
 const BottomNav = () => {
