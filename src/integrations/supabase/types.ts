@@ -14,6 +14,87 @@ export type Database = {
   }
   public: {
     Tables: {
+      affiliate: {
+        Row: {
+          created_at: string
+          id: string
+          referral_code: string
+          total_earning: number
+          total_withdrawn: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          referral_code: string
+          total_earning?: number
+          total_withdrawn?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referral_code?: string
+          total_earning?: number
+          total_withdrawn?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      agents: {
+        Row: {
+          avg_rating: number
+          bio: string | null
+          created_at: string
+          harga_per_hektar: number
+          harga_per_relong: number
+          id: string
+          is_active: boolean
+          jenis_peralatan: string
+          jenis_servis: string[]
+          lokasi_lat: number | null
+          lokasi_lon: number | null
+          nama: string
+          negeri: string
+          total_jobs: number
+          user_id: string
+        }
+        Insert: {
+          avg_rating?: number
+          bio?: string | null
+          created_at?: string
+          harga_per_hektar?: number
+          harga_per_relong?: number
+          id?: string
+          is_active?: boolean
+          jenis_peralatan?: string
+          jenis_servis?: string[]
+          lokasi_lat?: number | null
+          lokasi_lon?: number | null
+          nama?: string
+          negeri?: string
+          total_jobs?: number
+          user_id: string
+        }
+        Update: {
+          avg_rating?: number
+          bio?: string | null
+          created_at?: string
+          harga_per_hektar?: number
+          harga_per_relong?: number
+          id?: string
+          is_active?: boolean
+          jenis_peralatan?: string
+          jenis_servis?: string[]
+          lokasi_lat?: number | null
+          lokasi_lon?: number | null
+          nama?: string
+          negeri?: string
+          total_jobs?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       aktiviti: {
         Row: {
           created_at: string
@@ -79,6 +160,36 @@ export type Database = {
         }
         Relationships: []
       }
+      commissions: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          source_id: string | null
+          status: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          source_id?: string | null
+          status?: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          source_id?: string | null
+          status?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       hasil: {
         Row: {
           created_at: string
@@ -130,6 +241,62 @@ export type Database = {
         }
         Relationships: []
       }
+      orders: {
+        Row: {
+          agent_id: string
+          commission: number
+          created_at: string
+          harga: number
+          id: string
+          lokasi_lat: number | null
+          lokasi_lon: number | null
+          nota: string | null
+          payment_intent_id: string | null
+          servis: string
+          status: string
+          tarikh_kerja: string
+          user_id: string
+        }
+        Insert: {
+          agent_id: string
+          commission?: number
+          created_at?: string
+          harga?: number
+          id?: string
+          lokasi_lat?: number | null
+          lokasi_lon?: number | null
+          nota?: string | null
+          payment_intent_id?: string | null
+          servis?: string
+          status?: string
+          tarikh_kerja?: string
+          user_id: string
+        }
+        Update: {
+          agent_id?: string
+          commission?: number
+          created_at?: string
+          harga?: number
+          id?: string
+          lokasi_lat?: number | null
+          lokasi_lon?: number | null
+          nota?: string | null
+          payment_intent_id?: string | null
+          servis?: string
+          status?: string
+          tarikh_kerja?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -168,6 +335,72 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          id: string
+          referred_user_id: string
+          referrer_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          referred_user_id: string
+          referrer_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referred_user_id?: string
+          referrer_id?: string
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          agent_id: string
+          comment: string | null
+          created_at: string
+          id: string
+          order_id: string | null
+          rating: number
+          user_id: string
+        }
+        Insert: {
+          agent_id: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          rating?: number
+          user_id: string
+        }
+        Update: {
+          agent_id?: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          order_id?: string | null
+          rating?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       scan_history: {
         Row: {
@@ -263,6 +496,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      wallet: {
+        Row: {
+          balance: number
+          created_at: string
+          id: string
+          stripe_account_id: string | null
+          total_earned: number
+          total_withdrawn: number
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          id?: string
+          stripe_account_id?: string | null
+          total_earned?: number
+          total_withdrawn?: number
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          id?: string
+          stripe_account_id?: string | null
+          total_earned?: number
+          total_withdrawn?: number
+          user_id?: string
+        }
+        Relationships: []
       }
       zakat: {
         Row: {
