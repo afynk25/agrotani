@@ -13,6 +13,9 @@ import KiraKos from "./pages/KiraKos";
 import KiraZakat from "./pages/KiraZakat";
 import AIAdvisor from "./pages/AIAdvisor";
 import ScanTanaman from "./pages/ScanTanaman";
+import Profil from "./pages/Profil";
+import Analitik from "./pages/Analitik";
+import KitaranTanaman from "./pages/KitaranTanaman";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -46,12 +49,15 @@ const AppRoutes = () => {
       <Routes>
         <Route path="/auth" element={<AuthRoute><Auth /></AuthRoute>} />
         <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-        <Route path="/kira-luas" element={<ProtectedRoute><KiraLuas /></ProtectedRoute>} />
+        <Route path="/tanah" element={<ProtectedRoute><KiraLuas /></ProtectedRoute>} />
         <Route path="/kira-hasil" element={<ProtectedRoute><KiraHasil /></ProtectedRoute>} />
         <Route path="/kira-kos" element={<ProtectedRoute><KiraKos /></ProtectedRoute>} />
         <Route path="/kira-zakat" element={<ProtectedRoute><KiraZakat /></ProtectedRoute>} />
         <Route path="/ai-advisor" element={<ProtectedRoute><AIAdvisor /></ProtectedRoute>} />
         <Route path="/scan" element={<ProtectedRoute><ScanTanaman /></ProtectedRoute>} />
+        <Route path="/profil" element={<ProtectedRoute><Profil /></ProtectedRoute>} />
+        <Route path="/analitik" element={<ProtectedRoute><Analitik /></ProtectedRoute>} />
+        <Route path="/kitaran" element={<ProtectedRoute><KitaranTanaman /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       {user && <BottomNav />}
