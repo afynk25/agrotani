@@ -1,20 +1,24 @@
 import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat } from "lucide-react";
 import QuickAction from "@/components/QuickAction";
 import StatCard from "@/components/StatCard";
+import farmHero from "@/assets/farm-hero.jpg";
 
 const Index = () => {
   return (
     <div className="min-h-screen pb-20">
       {/* Hero */}
-      <div className="gradient-hero px-5 pt-12 pb-8 rounded-b-3xl">
-        <div className="max-w-lg mx-auto">
-          <p className="text-primary-foreground/70 text-sm font-medium">Selamat Datang 👋</p>
-          <h1 className="text-2xl font-extrabold text-primary-foreground mt-1">
-            Smart Farm AI
-          </h1>
-          <p className="text-primary-foreground/80 text-sm mt-1">
-            Pembantu pintar petani padi Malaysia
-          </p>
+      <div className="relative overflow-hidden rounded-b-3xl">
+        <img src={farmHero} alt="Sawah padi" className="absolute inset-0 w-full h-full object-cover" width={800} height={512} />
+        <div className="relative gradient-hero/90 backdrop-blur-sm px-5 pt-12 pb-8" style={{ background: 'linear-gradient(135deg, hsla(142,55%,35%,0.88), hsla(142,45%,45%,0.85))' }}>
+          <div className="max-w-lg mx-auto">
+            <p className="text-primary-foreground/70 text-sm font-medium">Selamat Datang 👋</p>
+            <h1 className="text-2xl font-extrabold text-primary-foreground mt-1">
+              Smart Farm AI
+            </h1>
+            <p className="text-primary-foreground/80 text-sm mt-1">
+              Pembantu pintar petani padi Malaysia
+            </p>
+          </div>
         </div>
       </div>
 
