@@ -14,7 +14,192 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      chat_history: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      hasil: {
+        Row: {
+          created_at: string
+          hasil_kg: number
+          id: string
+          keluasan: number
+          pendapatan_rm: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          hasil_kg?: number
+          id?: string
+          keluasan?: number
+          pendapatan_rm?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          hasil_kg?: number
+          id?: string
+          keluasan?: number
+          pendapatan_rm?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      kos: {
+        Row: {
+          created_at: string
+          id: string
+          jenis: string
+          jumlah_rm: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          jenis?: string
+          jumlah_rm?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          jenis?: string
+          jumlah_rm?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          id: string
+          jenis_tanaman: string
+          nama: string
+          negeri: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          jenis_tanaman?: string
+          nama?: string
+          negeri?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          jenis_tanaman?: string
+          nama?: string
+          negeri?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      scan_history: {
+        Row: {
+          cadangan: string | null
+          created_at: string
+          id: string
+          image_url: string | null
+          masalah: string | null
+          user_id: string
+        }
+        Insert: {
+          cadangan?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          masalah?: string | null
+          user_id: string
+        }
+        Update: {
+          cadangan?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          masalah?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      tanah: {
+        Row: {
+          created_at: string
+          id: string
+          keluasan: number
+          koordinat: Json | null
+          nama_lot: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          keluasan?: number
+          koordinat?: Json | null
+          nama_lot?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          keluasan?: number
+          koordinat?: Json | null
+          nama_lot?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      zakat: {
+        Row: {
+          created_at: string
+          hasil: number
+          id: string
+          kos: number
+          user_id: string
+          zakat_rm: number
+        }
+        Insert: {
+          created_at?: string
+          hasil?: number
+          id?: string
+          kos?: number
+          user_id: string
+          zakat_rm?: number
+        }
+        Update: {
+          created_at?: string
+          hasil?: number
+          id?: string
+          kos?: number
+          user_id?: string
+          zakat_rm?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
