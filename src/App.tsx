@@ -16,6 +16,11 @@ import ScanTanaman from "./pages/ScanTanaman";
 import Profil from "./pages/Profil";
 import Analitik from "./pages/Analitik";
 import KitaranTanaman from "./pages/KitaranTanaman";
+import ServisSawah from "./pages/ServisSawah";
+import DaftarAgent from "./pages/DaftarAgent";
+import DashboardAgent from "./pages/DashboardAgent";
+import TempahanSaya from "./pages/TempahanSaya";
+import Affiliate from "./pages/Affiliate";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -58,6 +63,11 @@ const AppRoutes = () => {
         <Route path="/profil" element={<ProtectedRoute><Profil /></ProtectedRoute>} />
         <Route path="/analitik" element={<ProtectedRoute><Analitik /></ProtectedRoute>} />
         <Route path="/kitaran" element={<ProtectedRoute><KitaranTanaman /></ProtectedRoute>} />
+        <Route path="/servis" element={<ProtectedRoute><ServisSawah /></ProtectedRoute>} />
+        <Route path="/daftar-agent" element={<ProtectedRoute><DaftarAgent /></ProtectedRoute>} />
+        <Route path="/dashboard-agent" element={<ProtectedRoute><DashboardAgent /></ProtectedRoute>} />
+        <Route path="/tempahan" element={<ProtectedRoute><TempahanSaya /></ProtectedRoute>} />
+        <Route path="/affiliate" element={<ProtectedRoute><Affiliate /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       {user && <BottomNav />}
