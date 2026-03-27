@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout } from "lucide-react";
+import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList } from "lucide-react";
 import QuickAction from "@/components/QuickAction";
 import StatCard from "@/components/StatCard";
 import WeatherWidget from "@/components/WeatherWidget";
@@ -12,22 +12,26 @@ const Index = () => {
   const { isPremium, startCheckout } = useSubscription();
   const [stats, setStats] = useState({ keluasan: 0, hasil: 0, pendapatan: 0, kos: 0 });
   const [nama, setNama] = useState("");
+  const [isAgent, setIsAgent] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     const load = async () => {
-      const [tanahRes, hasilRes, kosRes, profileRes] = await Promise.all([
+      const [tanahRes, hasilRes, kosRes, profileRes, agentRes] = await Promise.all([
         supabase.from("tanah").select("keluasan").eq("user_id", user.id),
         supabase.from("hasil").select("hasil_kg, pendapatan_rm").eq("user_id", user.id),
         supabase.from("kos").select("jumlah_rm").eq("user_id", user.id),
         supabase.from("profiles").select("nama").eq("user_id", user.id).maybeSingle(),
+        supabase.from("agents").select("id").eq("user_id", user.id).maybeSingle(),
       ]);
-      const keluasan = (tanahRes.data || []).reduce((s, t) => s + Number(t.keluasan), 0);
-      const hasil = (hasilRes.data || []).reduce((s, h) => s + Number(h.hasil_kg), 0);
-      const pendapatan = (hasilRes.data || []).reduce((s, h) => s + Number(h.pendapatan_rm), 0);
-      const kos = (kosRes.data || []).reduce((s, k) => s + Number(k.jumlah_rm), 0);
-      setStats({ keluasan, hasil, pendapatan, kos });
+      setStats({
+        keluasan: (tanahRes.data || []).reduce((s, t) => s + Number(t.keluasan), 0),
+        hasil: (hasilRes.data || []).reduce((s, h) => s + Number(h.hasil_kg), 0),
+        pendapatan: (hasilRes.data || []).reduce((s, h) => s + Number(h.pendapatan_rm), 0),
+        kos: (kosRes.data || []).reduce((s, k) => s + Number(k.jumlah_rm), 0),
+      });
       setNama(profileRes.data?.nama || "");
+      setIsAgent(!!agentRes.data);
     };
     load();
   }, [user]);
@@ -44,26 +48,20 @@ const Index = () => {
                 {nama || "Smart Farm AI"}
               </h1>
             </div>
-            <div className="flex gap-2">
-              {isPremium && (
-                <div className="h-10 px-3 rounded-xl bg-farm-yellow flex items-center gap-1.5">
-                  <Crown className="w-4 h-4 text-foreground" />
-                  <span className="text-xs font-bold text-foreground">PRO</span>
-                </div>
-              )}
-            </div>
+            {isPremium && (
+              <div className="h-10 px-3 rounded-xl bg-farm-yellow flex items-center gap-1.5">
+                <Crown className="w-4 h-4 text-foreground" />
+                <span className="text-xs font-bold text-foreground">PRO</span>
+              </div>
+            )}
           </div>
           <p className="text-primary-foreground/80 text-sm mt-1">{user?.email}</p>
         </div>
       </div>
 
       <div className="max-w-lg mx-auto px-5 -mt-4">
-        {/* Premium upgrade banner */}
         {!isPremium && (
-          <button
-            onClick={startCheckout}
-            className="w-full gradient-gold rounded-2xl p-4 flex items-center gap-3 mb-4 text-left hover:scale-[1.01] active:scale-[0.99] transition-transform"
-          >
+          <button onClick={startCheckout} className="w-full gradient-gold rounded-2xl p-4 flex items-center gap-3 mb-4 text-left hover:scale-[1.01] active:scale-[0.99] transition-transform">
             <Crown className="w-8 h-8 text-foreground shrink-0" />
             <div className="flex-1">
               <p className="font-bold text-sm text-foreground">Naik Taraf ke Pro</p>
@@ -72,10 +70,8 @@ const Index = () => {
           </button>
         )}
 
-        {/* Weather Widget */}
-        <div className="mb-5">
-          <WeatherWidget />
-        </div>
+        {/* Weather */}
+        <div className="mb-5"><WeatherWidget /></div>
 
         {/* Stats */}
         <div className="grid grid-cols-2 gap-3 mb-6">
@@ -86,15 +82,28 @@ const Index = () => {
         </div>
 
         {/* Quick Actions */}
-        <h2 className="text-lg font-bold text-foreground mb-3">Menu Cepat</h2>
+        <h2 className="text-lg font-bold text-foreground mb-3">Kalkulator & Alat</h2>
         <div className="flex flex-col gap-3 mb-6">
-          <QuickAction icon={MapPin} label="Kira Luas Tanah" description="Ukur keluasan sawah anda" path="/tanah" variant="green" />
+          <QuickAction icon={MapPin} label="Kira Luas Tanah" description="Ukur keluasan sawah" path="/tanah" variant="green" />
           <QuickAction icon={Calculator} label="Kira Hasil Padi" description="Anggar hasil & pendapatan" path="/kira-hasil" variant="yellow" />
-          <QuickAction icon={Wallet} label="Kira Kos & Baja" description="Kira perbelanjaan pertanian" path="/kira-kos" variant="accent" />
-          <QuickAction icon={Wheat} label="Kira Zakat" description="Kira zakat pertanian anda" path="/kira-zakat" variant="accent" />
+          <QuickAction icon={Wallet} label="Kira Kos & Baja" description="Catat perbelanjaan" path="/kira-kos" variant="accent" />
+          <QuickAction icon={Wheat} label="Kira Zakat" description="Kira zakat pertanian" path="/kira-zakat" variant="accent" />
           <QuickAction icon={Sprout} label="Kitaran Tanaman" description={isPremium ? "Jejak fasa tanaman" : "🔒 Premium"} path="/kitaran" variant="green" />
-          <QuickAction icon={Bot} label="AI Advisor" description={isPremium ? "Tanya pakar AI pertanian" : "🔒 Premium"} path="/ai-advisor" variant="green" />
-          <QuickAction icon={ScanLine} label="Scan Penyakit" description={isPremium ? "Kesan penyakit melalui gambar" : "🔒 Premium"} path="/scan" variant="yellow" />
+          <QuickAction icon={Bot} label="AI Advisor" description={isPremium ? "Tanya pakar AI" : "🔒 Premium"} path="/ai-advisor" variant="green" />
+          <QuickAction icon={ScanLine} label="Scan Penyakit" description={isPremium ? "Kesan penyakit via gambar" : "🔒 Premium"} path="/scan" variant="yellow" />
+        </div>
+
+        {/* Marketplace */}
+        <h2 className="text-lg font-bold text-foreground mb-3">Servis & Marketplace</h2>
+        <div className="flex flex-col gap-3 mb-6">
+          <QuickAction icon={Users} label="Cari Servis Sawah" description="Baja, racun, tuai & drone" path="/servis" variant="green" />
+          <QuickAction icon={ClipboardList} label="Tempahan Saya" description="Semak status tempahan" path="/tempahan" variant="accent" />
+          {isAgent ? (
+            <QuickAction icon={Briefcase} label="Dashboard Agent" description="Urus job & pendapatan" path="/dashboard-agent" variant="yellow" />
+          ) : (
+            <QuickAction icon={Briefcase} label="Jadi Agent Servis" description="Tawarkan servis anda" path="/daftar-agent" variant="yellow" />
+          )}
+          <QuickAction icon={Share2} label="Program Affiliate" description="Jana pendapatan rujukan" path="/affiliate" variant="accent" />
         </div>
       </div>
     </div>
