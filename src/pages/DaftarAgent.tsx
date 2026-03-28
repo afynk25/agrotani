@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { UserPlus, Save, MapPin, Loader2, Edit, Trash2 } from "lucide-react";
+import { UserPlus, Save, MapPin, Loader2, CreditCard, CheckCircle, ExternalLink } from "lucide-react";
 
 const SERVIS_OPTIONS = ["Membaja", "Sembur Racun", "Tabur Benih", "Menuai", "Drone Spraying"];
 const PERALATAN_OPTIONS = [
@@ -28,6 +28,8 @@ const DaftarAgent = () => {
   const [bio, setBio] = useState("");
   const [lat, setLat] = useState<number | null>(null);
   const [lon, setLon] = useState<number | null>(null);
+  const [stripeStatus, setStripeStatus] = useState<any>(null);
+  const [stripeLoading, setStripeLoading] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -43,10 +45,39 @@ const DaftarAgent = () => {
         setBio(data.bio || "");
         setLat(data.lokasi_lat);
         setLon(data.lokasi_lon);
+        checkStripeStatus();
       }
       setLoading(false);
     });
   }, [user]);
+
+  const checkStripeStatus = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await supabase.functions.invoke("stripe-connect-onboard", {
+        body: { action: "check_status" },
+      });
+      if (res.data) setStripeStatus(res.data);
+    } catch {}
+  };
+
+  const startStripeOnboarding = async () => {
+    setStripeLoading(true);
+    try {
+      const res = await supabase.functions.invoke("stripe-connect-onboard", {
+        body: { action: "create_account", return_url: window.location.origin + "/dashboard-agent" },
+      });
+      if (res.data?.url) {
+        window.location.href = res.data.url;
+      } else {
+        toast.error(res.data?.error || "Gagal membuat akaun Stripe");
+      }
+    } catch (e: any) {
+      toast.error("Gagal menyambung ke Stripe");
+    } finally {
+      setStripeLoading(false);
+    }
+  };
 
   const detectLocation = () => {
     navigator.geolocation?.getCurrentPosition(
@@ -84,7 +115,6 @@ const DaftarAgent = () => {
       ({ error } = await supabase.from("agents").update(payload as any).eq("id", existing.id));
     } else {
       ({ error } = await supabase.from("agents").insert(payload as any));
-      // Create wallet
       await supabase.from("wallet").insert({ user_id: user.id } as any);
     }
 
@@ -165,6 +195,62 @@ const DaftarAgent = () => {
         <Button onClick={simpan} disabled={saving} className="w-full h-14 rounded-2xl font-bold gap-2 mt-2">
           <Save className="w-5 h-5" /> {saving ? "Menyimpan..." : existing ? "Kemaskini Profil" : "Daftar Sekarang"}
         </Button>
+
+        {/* Stripe Connect Section */}
+        {existing && (
+          <div className="bg-card rounded-2xl border-2 border-border p-5 mt-4">
+            <div className="flex items-center gap-2 mb-3">
+              <CreditCard className="w-5 h-5 text-primary" />
+              <h3 className="font-bold text-foreground">Tetapan Pembayaran</h3>
+            </div>
+
+            {stripeStatus?.charges_enabled && stripeStatus?.payouts_enabled ? (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 bg-accent rounded-xl p-3">
+                  <CheckCircle className="w-5 h-5 text-primary" />
+                  <div>
+                    <p className="text-sm font-bold text-accent-foreground">Stripe Aktif ✅</p>
+                    <p className="text-xs text-muted-foreground">Akaun anda sedia menerima bayaran</p>
+                  </div>
+                </div>
+                <Button variant="outline" onClick={async () => {
+                  const res = await supabase.functions.invoke("stripe-connect-onboard", {
+                    body: { action: "dashboard_link" },
+                  });
+                  if (res.data?.url) window.open(res.data.url, "_blank");
+                }} className="w-full h-11 rounded-xl gap-2 text-sm">
+                  <ExternalLink className="w-4 h-4" /> Buka Dashboard Stripe
+                </Button>
+              </div>
+            ) : stripeStatus?.connected && !stripeStatus?.charges_enabled ? (
+              <div className="space-y-3">
+                <div className="bg-secondary/20 rounded-xl p-3">
+                  <p className="text-sm font-bold text-foreground">⏳ Onboarding belum selesai</p>
+                  <p className="text-xs text-muted-foreground">Sila lengkapkan maklumat bank & identiti anda</p>
+                </div>
+                <Button onClick={startStripeOnboarding} disabled={stripeLoading} className="w-full h-12 rounded-2xl font-bold gap-2">
+                  {stripeLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
+                  Sambung Onboarding
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Sambungkan akaun Stripe untuk menerima bayaran terus dari pelanggan. Platform akan potong komisyen automatik.
+                </p>
+                <div className="bg-accent rounded-xl p-3 text-xs text-accent-foreground space-y-1">
+                  <p>💰 Komisyen platform: <strong>RM0.50 atau 3%</strong> (mana lebih tinggi)</p>
+                  <p>🏦 Bayaran terus ke akaun bank anda</p>
+                  <p>📊 Dashboard untuk jejak pendapatan</p>
+                </div>
+                <Button onClick={startStripeOnboarding} disabled={stripeLoading} className="w-full h-12 rounded-2xl font-bold gap-2">
+                  {stripeLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
+                  Sambung Akaun Stripe
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
