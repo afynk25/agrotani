@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { Search, MapPin, Star, Filter, Loader2, Phone } from "lucide-react";
+import { Search, MapPin, Star, Loader2, CreditCard } from "lucide-react";
 
 interface Agent {
   id: string;
@@ -81,19 +81,36 @@ const ServisSawah = () => {
     try {
       const harga = selectedAgent.harga_per_relong;
       const commission = Math.max(0.5, harga * 0.03);
-      const { error } = await supabase.from("orders").insert({
+      const earning = harga - commission;
+
+      const { data: orderData, error } = await supabase.from("orders").insert({
         user_id: user.id,
         agent_id: selectedAgent.id,
         servis: bookingServis,
         harga,
         commission,
+        earning,
         tarikh_kerja: bookingDate,
         lokasi_lat: userLat,
         lokasi_lon: userLon,
         nota: bookingNota || null,
         status: "pending",
-      } as any);
+        payment_status: "unpaid",
+      } as any).select().single();
+
       if (error) throw error;
+
+      // Redirect to Stripe payment
+      if (orderData) {
+        const res = await supabase.functions.invoke("create-order-payment", {
+          body: { order_id: orderData.id },
+        });
+        if (res.data?.url) {
+          window.location.href = res.data.url;
+          return;
+        }
+      }
+
       toast.success("Tempahan berjaya dihantar!");
       setSelectedAgent(null);
       setBookingServis("");
@@ -106,6 +123,9 @@ const ServisSawah = () => {
   };
 
   if (selectedAgent) {
+    const harga = selectedAgent.harga_per_relong;
+    const commission = Math.max(0.5, harga * 0.03);
+
     return (
       <div className="min-h-screen pb-20 px-5 pt-6 max-w-lg mx-auto">
         <PageHeader title="Tempah Servis" subtitle={selectedAgent.nama} />
@@ -148,8 +168,26 @@ const ServisSawah = () => {
             <label className="text-sm font-semibold text-foreground mb-1.5 block">Nota (pilihan)</label>
             <Input value={bookingNota} onChange={(e) => setBookingNota(e.target.value)} placeholder="Cth: Sawah 2 relong, kawasan berair" className="h-12 rounded-xl text-base" />
           </div>
-          <Button onClick={handleBooking} disabled={bookingLoading || !bookingServis} className="w-full h-14 rounded-2xl font-bold">
-            {bookingLoading ? "Menghantar..." : "Hantar Tempahan"}
+
+          {/* Price breakdown */}
+          <div className="bg-accent rounded-2xl p-4 space-y-2">
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Harga servis</span>
+              <span className="font-bold text-foreground">RM{harga.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-xs">
+              <span className="text-muted-foreground">Komisyen platform</span>
+              <span className="text-muted-foreground">-RM{commission.toFixed(2)}</span>
+            </div>
+            <div className="border-t border-border pt-2 flex justify-between text-sm">
+              <span className="font-bold text-foreground">Agent terima</span>
+              <span className="font-extrabold text-primary">RM{(harga - commission).toFixed(2)}</span>
+            </div>
+          </div>
+
+          <Button onClick={handleBooking} disabled={bookingLoading || !bookingServis} className="w-full h-14 rounded-2xl font-bold gap-2">
+            <CreditCard className="w-5 h-5" />
+            {bookingLoading ? "Memproses..." : `Bayar RM${harga.toFixed(2)}`}
           </Button>
           <Button variant="outline" onClick={() => setSelectedAgent(null)} className="w-full h-12 rounded-2xl">Kembali</Button>
         </div>
@@ -161,7 +199,6 @@ const ServisSawah = () => {
     <div className="min-h-screen pb-20 px-5 pt-6 max-w-lg mx-auto">
       <PageHeader title="Servis Sawah" subtitle="Cari agent pertanian" />
 
-      {/* Search & Filter */}
       <div className="flex gap-2 mb-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
