@@ -175,7 +175,7 @@ const KiraLuas = () => {
         center: [4.2, 103.4],
         zoom: 8,
         zoomControl: false,
-        tap: true,
+        tapTolerance: 15,
       });
 
       // Satellite tiles by default (Esri World Imagery - high res, free)
