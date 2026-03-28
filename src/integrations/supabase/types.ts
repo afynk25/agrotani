@@ -246,12 +246,14 @@ export type Database = {
           agent_id: string
           commission: number
           created_at: string
+          earning: number
           harga: number
           id: string
           lokasi_lat: number | null
           lokasi_lon: number | null
           nota: string | null
           payment_intent_id: string | null
+          payment_status: string
           servis: string
           status: string
           tarikh_kerja: string
@@ -261,12 +263,14 @@ export type Database = {
           agent_id: string
           commission?: number
           created_at?: string
+          earning?: number
           harga?: number
           id?: string
           lokasi_lat?: number | null
           lokasi_lon?: number | null
           nota?: string | null
           payment_intent_id?: string | null
+          payment_status?: string
           servis?: string
           status?: string
           tarikh_kerja?: string
@@ -276,12 +280,14 @@ export type Database = {
           agent_id?: string
           commission?: number
           created_at?: string
+          earning?: number
           harga?: number
           id?: string
           lokasi_lat?: number | null
           lokasi_lon?: number | null
           nota?: string | null
           payment_intent_id?: string | null
+          payment_status?: string
           servis?: string
           status?: string
           tarikh_kerja?: string
