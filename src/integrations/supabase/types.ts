@@ -241,6 +241,47 @@ export type Database = {
         }
         Relationships: []
       }
+      ndvi_data: {
+        Row: {
+          created_at: string
+          id: string
+          koordinat: Json | null
+          ndvi_value: number
+          status: string
+          tanah_id: string | null
+          user_id: string
+          zone_index: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          koordinat?: Json | null
+          ndvi_value?: number
+          status?: string
+          tanah_id?: string | null
+          user_id: string
+          zone_index?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          koordinat?: Json | null
+          ndvi_value?: number
+          status?: string
+          tanah_id?: string | null
+          user_id?: string
+          zone_index?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ndvi_data_tanah_id_fkey"
+            columns: ["tanah_id"]
+            isOneToOne: false
+            referencedRelation: "tanah"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           agent_id: string

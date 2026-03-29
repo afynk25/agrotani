@@ -2,30 +2,68 @@ import { useState, useEffect } from "react";
 import PageHeader from "@/components/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { TrendingUp, TrendingDown, Minus, Loader2 } from "lucide-react";
+import { useSubscription } from "@/contexts/SubscriptionContext";
+import PremiumGate from "@/components/PremiumGate";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
+import { TrendingUp, TrendingDown, Minus, Loader2, Brain, Satellite, AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-const COLORS = ["hsl(142, 55%, 35%)", "hsl(45, 90%, 55%)", "hsl(0, 72%, 51%)", "hsl(200, 60%, 50%)"];
+const COLORS = ["hsl(var(--primary))", "hsl(var(--farm-yellow))", "hsl(var(--destructive))", "hsl(var(--accent))"];
 
 const Analitik = () => {
   const { user } = useAuth();
+  const { isPremium } = useSubscription();
   const [hasilData, setHasilData] = useState<any[]>([]);
   const [kosData, setKosData] = useState<any[]>([]);
+  const [ndviData, setNdviData] = useState<any[]>([]);
+  const [aiInsight, setAiInsight] = useState("");
+  const [loadingAi, setLoadingAi] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!user) return;
     const load = async () => {
-      const [hasilRes, kosRes] = await Promise.all([
+      const [hasilRes, kosRes, ndviRes] = await Promise.all([
         supabase.from("hasil").select("*").eq("user_id", user.id).order("created_at", { ascending: true }),
         supabase.from("kos").select("*").eq("user_id", user.id).order("created_at", { ascending: true }),
+        supabase.from("ndvi_data").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
       ]);
       setHasilData(hasilRes.data || []);
       setKosData(kosRes.data || []);
+      setNdviData(ndviRes.data || []);
       setLoading(false);
     };
     load();
   }, [user]);
+
+  const getAiInsight = async () => {
+    setLoadingAi(true);
+    try {
+      const totalHasil = hasilData.reduce((s, h) => s + Number(h.pendapatan_rm), 0);
+      const totalKos = kosData.reduce((s, k) => s + Number(k.jumlah_rm), 0);
+      const avgNdvi = ndviData.length > 0 ? ndviData.reduce((s, n) => s + Number(n.ndvi_value), 0) / ndviData.length : 0;
+
+      const prompt = `Anda pakar pertanian padi Malaysia. Analisa data berikut dan beri cadangan ringkas (3-4 poin) dalam Bahasa Melayu untuk tingkatkan hasil:
+- Jumlah pendapatan: RM${totalHasil}
+- Jumlah kos: RM${totalKos}
+- Keuntungan: RM${totalHasil - totalKos}
+- Margin: ${totalHasil > 0 ? ((totalHasil - totalKos) / totalHasil * 100).toFixed(1) : 0}%
+- NDVI purata: ${avgNdvi.toFixed(3)}
+- Bilangan rekod hasil: ${hasilData.length}
+- Bilangan rekod kos: ${kosData.length}
+Beri insight dan cadangan praktikal.`;
+
+      const { data, error } = await supabase.functions.invoke("ai-chat", {
+        body: { message: prompt, history: [] },
+      });
+      if (error) throw error;
+      setAiInsight(data?.reply || "Tiada insight tersedia.");
+    } catch {
+      setAiInsight("Gagal mendapatkan insight AI. Sila cuba lagi.");
+    } finally {
+      setLoadingAi(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -40,7 +78,6 @@ const Analitik = () => {
   const untung = totalHasil - totalKos;
   const margin = totalHasil > 0 ? (untung / totalHasil) * 100 : 0;
 
-  // Chart data
   const hasilChart = hasilData.map((h, i) => ({
     name: `#${i + 1}`,
     hasil: Number(h.hasil_kg),
@@ -54,12 +91,18 @@ const Analitik = () => {
   }, {});
   const pieData = Object.entries(kosByJenis).map(([name, value]) => ({ name, value }));
 
+  // NDVI chart data
+  const ndviChart = ndviData.map((n, i) => ({
+    name: `Z${n.zone_index + 1}`,
+    ndvi: Number(n.ndvi_value),
+  }));
+
   const TrendIcon = untung > 0 ? TrendingUp : untung < 0 ? TrendingDown : Minus;
   const trendColor = untung > 0 ? "text-primary" : untung < 0 ? "text-destructive" : "text-muted-foreground";
 
   return (
     <div className="min-h-screen pb-20 px-5 pt-6 max-w-lg mx-auto">
-      <PageHeader title="Analitik" subtitle="Prestasi pertanian anda" showBack={false} />
+      <PageHeader title="Smart Analitik" subtitle="Prestasi pertanian & AI insight" showBack={false} />
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 gap-3 mb-5">
@@ -89,6 +132,62 @@ const Analitik = () => {
         <p className="text-xs text-muted-foreground mt-2">Margin: {margin.toFixed(1)}%</p>
       </div>
 
+      {/* NDVI Summary */}
+      {ndviData.length > 0 && (
+        <div className="bg-card rounded-2xl p-4 border border-border mb-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Satellite className="w-4 h-4 text-primary" />
+            <p className="text-sm font-bold text-foreground">NDVI Kesihatan Tanaman</p>
+          </div>
+          <div className="grid grid-cols-3 gap-2 mb-3">
+            {[
+              { label: "Sihat", count: ndviData.filter(n => n.status === "sihat").length, color: "bg-primary/20 text-primary" },
+              { label: "Sederhana", count: ndviData.filter(n => n.status === "sederhana").length, color: "bg-farm-yellow/20 text-farm-yellow" },
+              { label: "Masalah", count: ndviData.filter(n => n.status === "bermasalah" || n.status === "kritikal").length, color: "bg-destructive/20 text-destructive" },
+            ].map(s => (
+              <div key={s.label} className={`rounded-xl p-2 text-center ${s.color}`}>
+                <p className="text-lg font-extrabold">{s.count}</p>
+                <p className="text-[10px] font-medium">{s.label}</p>
+              </div>
+            ))}
+          </div>
+          {ndviChart.length > 0 && (
+            <ResponsiveContainer width="100%" height={120}>
+              <BarChart data={ndviChart}>
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                <YAxis domain={[0, 1]} tick={{ fontSize: 10 }} />
+                <Tooltip />
+                <Bar dataKey="ndvi" radius={[4, 4, 0, 0]}>
+                  {ndviChart.map((entry, i) => (
+                    <Cell key={i} fill={entry.ndvi >= 0.65 ? "hsl(var(--primary))" : entry.ndvi >= 0.5 ? "hsl(45, 90%, 55%)" : "hsl(var(--destructive))"} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      )}
+
+      {/* AI Insight */}
+      <PremiumGate feature="AI Smart Insight">
+        <div className="bg-card rounded-2xl p-4 border border-border mb-5">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <Brain className="w-4 h-4 text-primary" />
+              <p className="text-sm font-bold text-foreground">AI Insight</p>
+            </div>
+            <Button size="sm" onClick={getAiInsight} disabled={loadingAi} className="h-8 rounded-xl text-xs">
+              {loadingAi ? <Loader2 className="w-3 h-3 animate-spin" /> : "Jana Insight"}
+            </Button>
+          </div>
+          {aiInsight ? (
+            <div className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap">{aiInsight}</div>
+          ) : (
+            <p className="text-xs text-muted-foreground">Tekan "Jana Insight" untuk analisa AI berdasarkan data anda.</p>
+          )}
+        </div>
+      </PremiumGate>
+
       {/* Hasil chart */}
       {hasilChart.length > 0 && (
         <div className="bg-card rounded-2xl p-4 border border-border mb-5">
@@ -99,7 +198,7 @@ const Analitik = () => {
               <XAxis dataKey="name" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Bar dataKey="hasil" fill="hsl(142, 55%, 35%)" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="hasil" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -120,7 +219,7 @@ const Analitik = () => {
         </div>
       )}
 
-      {hasilChart.length === 0 && pieData.length === 0 && (
+      {hasilChart.length === 0 && pieData.length === 0 && ndviData.length === 0 && (
         <div className="text-center py-12">
           <p className="text-sm text-muted-foreground">Belum ada data. Gunakan kalkulator untuk mula merekod.</p>
         </div>
