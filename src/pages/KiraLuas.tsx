@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import PageHeader from "@/components/PageHeader";
-import { MapPin, Plus, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers } from "lucide-react";
+import { MapPin, Plus, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers, Satellite, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
@@ -530,17 +530,44 @@ const KiraLuas = () => {
           <h3 className="text-sm font-bold text-foreground mb-3">Lot Tersimpan</h3>
           <div className="space-y-2">
             {savedLots.map((lot) => (
-              <div key={lot.id} className="bg-card border border-border rounded-2xl p-4 flex justify-between items-center">
-                <button onClick={() => viewLotOnMap(lot)} className="text-left flex-1">
-                  <p className="font-semibold text-sm text-foreground">{lot.nama_lot}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {Number(lot.keluasan).toFixed(4)} hektar
-                    {lot.koordinat ? " • 🛰️ GPS" : " • 📏 Manual"}
-                  </p>
-                </button>
-                <button onClick={() => deleteLot(lot.id)} className="text-muted-foreground hover:text-destructive ml-3">
-                  <Trash2 className="w-4 h-4" />
-                </button>
+              <div key={lot.id} className="bg-card border border-border rounded-2xl p-4">
+                <div className="flex justify-between items-center">
+                  <button onClick={() => viewLotOnMap(lot)} className="text-left flex-1">
+                    <p className="font-semibold text-sm text-foreground">{lot.nama_lot}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {Number(lot.keluasan).toFixed(4)} hektar
+                      {lot.koordinat ? " • 🛰️ GPS" : " • 📏 Manual"}
+                    </p>
+                  </button>
+                  <div className="flex items-center gap-2 ml-2">
+                    {lot.koordinat && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 rounded-xl text-xs gap-1"
+                        onClick={async () => {
+                          const coords = Array.isArray(lot.koordinat) ? lot.koordinat : [];
+                          if (coords.length < 3) { toast.error("Perlu sekurang-kurangnya 3 titik"); return; }
+                          toast.info("Mengimbas NDVI...");
+                          try {
+                            const { data, error } = await supabase.functions.invoke("get-ndvi-data", {
+                              body: { tanah_id: lot.id, koordinat: coords },
+                            });
+                            if (error) throw error;
+                            toast.success(`NDVI: ${data.summary.overall_status} (purata ${data.summary.avg_ndvi})`);
+                          } catch (e: any) {
+                            toast.error("Gagal imbas NDVI");
+                          }
+                        }}
+                      >
+                        <Satellite className="w-3 h-3" /> NDVI
+                      </Button>
+                    )}
+                    <button onClick={() => deleteLot(lot.id)} className="text-muted-foreground hover:text-destructive">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
