@@ -30,12 +30,16 @@ serve(async (req) => {
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
-      line_items: [{ price: "price_1TFcHR01bzIAuihSI8l7lHMY", quantity: 1 }],
-      mode: "subscription",
+      line_items: [{ price: "price_1TGVMu01bzIAuihSEUGBRVkK", quantity: 1 }],
+      mode: "payment",
       allow_promotion_codes: true,
       payment_method_types: ["card", "fpx"],
       success_url: `${req.headers.get("origin")}/?upgraded=true`,
       cancel_url: `${req.headers.get("origin")}/`,
+      metadata: {
+        user_id: user.id,
+        user_email: user.email,
+      },
     });
 
     return new Response(JSON.stringify({ url: session.url }), {
