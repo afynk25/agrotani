@@ -32,6 +32,8 @@ serve(async (req) => {
       customer_email: customerId ? undefined : user.email,
       line_items: [{ price: "price_1TFcHR01bzIAuihSI8l7lHMY", quantity: 1 }],
       mode: "subscription",
+      allow_promotion_codes: true,
+      payment_method_types: ["card", "fpx"],
       success_url: `${req.headers.get("origin")}/?upgraded=true`,
       cancel_url: `${req.headers.get("origin")}/`,
     });
