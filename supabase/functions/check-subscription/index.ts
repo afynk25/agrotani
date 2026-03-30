@@ -1,13 +1,10 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
-
-const PRO_PRICE_ID = "price_1TGVMu01bzIAuihSEUGBRVkK";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -26,33 +23,43 @@ serve(async (req) => {
     const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
     if (userError) throw new Error(userError.message);
     const user = userData.user;
-    if (!user?.email) throw new Error("User not authenticated");
+    if (!user) throw new Error("User not authenticated");
 
-    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
+    // Check for active purchase that hasn't expired
+    const now = new Date().toISOString();
+    const { data: purchases, error: purchaseError } = await supabaseClient
+      .from("purchases")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .gte("expires_at", now)
+      .order("expires_at", { ascending: false })
+      .limit(1);
 
-    if (customers.data.length === 0) {
-      return new Response(JSON.stringify({ subscribed: false }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (purchaseError) throw purchaseError;
+
+    const hasActive = purchases && purchases.length > 0;
+    let expiresAt = null;
+    let daysLeft = null;
+
+    if (hasActive) {
+      expiresAt = purchases[0].expires_at;
+      const diff = new Date(expiresAt).getTime() - Date.now();
+      daysLeft = Math.ceil(diff / (1000 * 60 * 60 * 24));
     }
 
-    const customerId = customers.data[0].id;
-
-    // Check for completed checkout sessions with the Pro price
-    const sessions = await stripe.checkout.sessions.list({
-      customer: customerId,
-      status: "complete",
-      limit: 100,
-    });
-
-    const hasPurchased = sessions.data.some((session) => {
-      return session.payment_status === "paid";
-    });
+    // Auto-deactivate expired purchases
+    await supabaseClient
+      .from("purchases")
+      .update({ is_active: false })
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .lt("expires_at", now);
 
     return new Response(JSON.stringify({
-      subscribed: hasPurchased,
-      subscription_end: null,
+      subscribed: hasActive,
+      subscription_end: expiresAt,
+      days_left: daysLeft,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

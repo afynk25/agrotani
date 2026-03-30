@@ -38,8 +38,25 @@ serve(async (req) => {
       cancel_url: `${req.headers.get("origin")}/`,
       metadata: {
         user_id: user.id,
-        user_email: user.email,
       },
+    });
+
+    // Record the purchase in database (30 days from now)
+    const serviceClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false } }
+    );
+
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    
+    await serviceClient.from("purchases").insert({
+      user_id: user.id,
+      amount: 10,
+      currency: "myr",
+      stripe_session_id: session.id,
+      expires_at: expiresAt,
+      is_active: true,
     });
 
     return new Response(JSON.stringify({ url: session.url }), {
