@@ -7,6 +7,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+const PRO_PRICE_ID = "price_1TGVMu01bzIAuihSEUGBRVkK";
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -35,21 +37,22 @@ serve(async (req) => {
       });
     }
 
-    const subscriptions = await stripe.subscriptions.list({
-      customer: customers.data[0].id,
-      status: "active",
-      limit: 1,
+    const customerId = customers.data[0].id;
+
+    // Check for completed checkout sessions with the Pro price
+    const sessions = await stripe.checkout.sessions.list({
+      customer: customerId,
+      status: "complete",
+      limit: 100,
     });
 
-    const hasActiveSub = subscriptions.data.length > 0;
-    let subscriptionEnd = null;
-    if (hasActiveSub) {
-      subscriptionEnd = new Date(subscriptions.data[0].current_period_end * 1000).toISOString();
-    }
+    const hasPurchased = sessions.data.some((session) => {
+      return session.payment_status === "paid";
+    });
 
     return new Response(JSON.stringify({
-      subscribed: hasActiveSub,
-      subscription_end: subscriptionEnd,
+      subscribed: hasPurchased,
+      subscription_end: null,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
