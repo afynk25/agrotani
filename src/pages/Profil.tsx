@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { User, Save, Crown, LogOut, MapPin, Wheat, Calendar } from "lucide-react";
+import { User, Save, Crown, LogOut, MapPin, Wheat, Calendar, Clock, AlertTriangle } from "lucide-react";
 
 const negeriList = [
   "Johor", "Kedah", "Kelantan", "Melaka", "Negeri Sembilan",
@@ -16,7 +16,7 @@ const negeriList = [
 
 const Profil = () => {
   const { user, signOut } = useAuth();
-  const { isPremium, startCheckout, openPortal } = useSubscription();
+  const { isPremium, startCheckout, openPortal, daysLeft, subscriptionEnd } = useSubscription();
   const [nama, setNama] = useState("");
   const [negeri, setNegeri] = useState("");
   const [jenisTanaman, setJenisTanaman] = useState("padi");
@@ -150,17 +150,43 @@ const Profil = () => {
 
       {/* Subscription */}
       <div className="mt-6 space-y-3">
+        {isPremium && daysLeft !== null && (
+          <div className={`rounded-2xl p-4 border ${daysLeft <= 7 ? "bg-destructive/10 border-destructive/30" : "bg-primary/10 border-primary/30"}`}>
+            <div className="flex items-center gap-3">
+              {daysLeft <= 7 ? (
+                <AlertTriangle className="w-6 h-6 text-destructive shrink-0" />
+              ) : (
+                <Clock className="w-6 h-6 text-primary shrink-0" />
+              )}
+              <div className="flex-1">
+                <p className="font-bold text-sm text-foreground">
+                  {daysLeft <= 7 ? "⚠️ Hampir Tamat!" : "Akaun Pro Aktif"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Baki: <span className={`font-bold ${daysLeft <= 7 ? "text-destructive" : "text-primary"}`}>{daysLeft} hari</span>
+                  {subscriptionEnd && ` • Tamat: ${new Date(subscriptionEnd).toLocaleDateString("ms-MY", { day: "numeric", month: "long", year: "numeric" })}`}
+                </p>
+              </div>
+            </div>
+            {daysLeft <= 7 && (
+              <Button onClick={startCheckout} className="w-full mt-3 h-10 rounded-xl font-bold text-sm gap-2">
+                <Crown className="w-4 h-4" /> Renew Sekarang — RM10
+              </Button>
+            )}
+          </div>
+        )}
+
         {!isPremium ? (
           <button onClick={startCheckout} className="w-full gradient-gold rounded-2xl p-4 flex items-center gap-3 text-left hover:scale-[1.01] active:scale-[0.99] transition-transform">
             <Crown className="w-8 h-8 text-foreground shrink-0" />
             <div>
-              <p className="font-bold text-sm text-foreground">Naik Taraf Premium</p>
-              <p className="text-xs text-foreground/70">AI penuh, Weather AI, Lifecycle — RM29/bulan</p>
+              <p className="font-bold text-sm text-foreground">Naik Taraf Pro</p>
+              <p className="text-xs text-foreground/70">AI penuh, NDVI, GPS Map, Analytics — RM10 / 30 hari</p>
             </div>
           </button>
         ) : (
           <Button variant="outline" onClick={openPortal} className="w-full h-12 rounded-2xl gap-2">
-            <Crown className="w-4 h-4" /> Urus Langganan
+            <Crown className="w-4 h-4" /> Urus Akaun
           </Button>
         )}
 
