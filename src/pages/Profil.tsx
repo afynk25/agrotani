@@ -16,7 +16,7 @@ const negeriList = [
 
 const Profil = () => {
   const { user, signOut } = useAuth();
-  const { isPremium, startCheckout, openPortal } = useSubscription();
+  const { isPremium, startCheckout, openPortal, daysLeft, subscriptionEnd } = useSubscription();
   const [nama, setNama] = useState("");
   const [negeri, setNegeri] = useState("");
   const [jenisTanaman, setJenisTanaman] = useState("padi");
