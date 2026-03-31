@@ -1,11 +1,43 @@
-import { useEffect, useState } from "react";
-import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import QuickAction from "@/components/QuickAction";
 import StatCard from "@/components/StatCard";
 import WeatherWidget from "@/components/WeatherWidget";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { supabase } from "@/integrations/supabase/client";
+import { getSamplePrices, type CommodityPrice } from "@/lib/gps-units";
+
+const PriceTicker = () => {
+  const prices = getSamplePrices();
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <div className="bg-card border border-border rounded-2xl overflow-hidden mb-5">
+      <div className="flex items-center gap-2 px-4 py-2 border-b border-border bg-accent">
+        <TrendingUp className="w-4 h-4 text-primary" />
+        <span className="text-xs font-bold text-foreground">📊 Warta Harga Live</span>
+      </div>
+      <div className="overflow-x-auto scrollbar-hide" ref={scrollRef}>
+        <div className="flex gap-0 min-w-max animate-marquee">
+          {[...prices, ...prices].map((p, i) => (
+            <div key={i} className="flex items-center gap-2 px-4 py-2.5 border-r border-border last:border-r-0">
+              <span className="text-xs font-semibold text-foreground whitespace-nowrap">{p.name}</span>
+              <span className="text-xs font-extrabold text-primary whitespace-nowrap">{typeof p.price === 'number' && p.price < 10 ? p.price.toFixed(2) : p.price.toLocaleString()} {p.unit}</span>
+              {p.change > 0 ? (
+                <span className="text-[10px] font-bold text-green-600 flex items-center gap-0.5"><TrendingUp className="w-3 h-3" />+{p.change}%</span>
+              ) : p.change < 0 ? (
+                <span className="text-[10px] font-bold text-destructive flex items-center gap-0.5"><TrendingDown className="w-3 h-3" />{p.change}%</span>
+              ) : (
+                <span className="text-[10px] font-bold text-muted-foreground flex items-center gap-0.5"><Minus className="w-3 h-3" />0%</span>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const Index = () => {
   const { user } = useAuth();
@@ -65,13 +97,16 @@ const Index = () => {
             <Crown className="w-8 h-8 text-foreground shrink-0" />
             <div className="flex-1">
               <p className="font-bold text-sm text-foreground">Naik Taraf ke Pro</p>
-              <p className="text-xs text-foreground/70">AI, Weather, Lifecycle — RM29/bulan</p>
+              <p className="text-xs text-foreground/70">AI, Weather, Lifecycle — RM10 / 30 hari</p>
             </div>
           </button>
         )}
 
         {/* Weather */}
         <div className="mb-5"><WeatherWidget /></div>
+
+        {/* Price Ticker */}
+        <PriceTicker />
 
         {/* Stats */}
         <div className="grid grid-cols-2 gap-3 mb-6">
