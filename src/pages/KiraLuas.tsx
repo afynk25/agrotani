@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import PageHeader from "@/components/PageHeader";
-import { MapPin, Plus, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers, Satellite, Loader2, Sprout, Droplets, TrendingUp } from "lucide-react";
+import { MapPin, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers, Satellite, Sprout, Droplets } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";

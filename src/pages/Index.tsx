@@ -6,7 +6,7 @@ import WeatherWidget from "@/components/WeatherWidget";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { supabase } from "@/integrations/supabase/client";
-import { getSamplePrices, type CommodityPrice } from "@/lib/gps-units";
+import { getSamplePrices } from "@/lib/gps-units";
 
 const PriceTicker = () => {
   const prices = getSamplePrices();
