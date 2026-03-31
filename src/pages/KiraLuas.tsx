@@ -1,14 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import PageHeader from "@/components/PageHeader";
-import { MapPin, Plus, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers, Satellite, Loader2 } from "lucide-react";
+import { MapPin, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers, Satellite, Sprout, Droplets } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { detectStateFromCoords, calculateLocalRelong, analyzeCropNeeds, estimateMachineryCost, calculateZakat, CROP_OPTIONS, type StateUnitConfig } from "@/lib/gps-units";
 import "leaflet/dist/leaflet.css";
 
-// Spherical excess area calculation (Girard's theorem) - accurate for earth curvature
+// Spherical excess area calculation (Girard's theorem)
 const toRad = (d: number) => (d * Math.PI) / 180;
 
 const calculateSphericalArea = (coords: [number, number][]): number => {
@@ -25,7 +26,6 @@ const calculateSphericalArea = (coords: [number, number][]): number => {
   return Math.abs((area * R * R) / 2);
 };
 
-// Minimum distance between two points to avoid duplicates (meters)
 const haversineDistance = (a: [number, number], b: [number, number]): number => {
   const R = 6371000;
   const dLat = toRad(b[0] - a[0]);
@@ -34,7 +34,7 @@ const haversineDistance = (a: [number, number], b: [number, number]): number => 
   return 2 * R * Math.asin(Math.sqrt(s));
 };
 
-const MIN_POINT_DISTANCE = 2; // meters - magnetic snapping threshold
+const MIN_POINT_DISTANCE = 2;
 
 const KiraLuas = () => {
   const { user } = useAuth();
@@ -47,6 +47,9 @@ const KiraLuas = () => {
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [mapLayer, setMapLayer] = useState<"satellite" | "street">("satellite");
+  const [stateConfig, setStateConfig] = useState<StateUnitConfig | null>(null);
+  const [selectedCrop, setSelectedCrop] = useState("padi");
+  const [isRainFed, setIsRainFed] = useState(true);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
@@ -58,23 +61,51 @@ const KiraLuas = () => {
   const luasMeter = (parseFloat(panjang) || 0) * (parseFloat(lebar) || 0);
   const hektar = luasMeter / 10000;
   const ekar = hektar * 2.471;
-  const relong = hektar * 1.3378;
 
   // Map area calculation (spherical)
   const mapAreaM2 = calculateSphericalArea(points);
   const mapHektar = mapAreaM2 / 10000;
   const mapEkar = mapHektar * 2.471;
-  const mapRelong = mapHektar * 1.3378;
 
-  const currentKeluasan = mode === "manual" ? hektar : mapHektar;
+  const currentHektar = mode === "manual" ? hektar : mapHektar;
+  const currentEkar = mode === "manual" ? ekar : mapEkar;
   const showResult = mode === "manual" ? luasMeter > 0 : points.length >= 3;
 
-  // Vibration feedback
+  // Dynamic relong based on detected state
+  const localRelong = stateConfig ? calculateLocalRelong(currentEkar, stateConfig) : currentEkar;
+  const relongLabel = stateConfig?.unitName || "Ekar (Acres)";
+
+  // Crop analysis
+  const cropAnalysis = analyzeCropNeeds(currentHektar, selectedCrop);
+  const machineryCost = estimateMachineryCost(currentHektar);
+  const zakatAmount = calculateZakat(cropAnalysis.estimatedYield, selectedCrop === "padi" ? 1200 : 800, isRainFed);
+
+  // Auto-detect state from GPS
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition(
+      (pos) => {
+        const config = detectStateFromCoords(pos.coords.latitude, pos.coords.longitude);
+        setStateConfig(config);
+      },
+      () => {},
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }, []);
+
+  // Also detect from map points
+  useEffect(() => {
+    if (points.length > 0) {
+      const avgLat = points.reduce((s, p) => s + p[0], 0) / points.length;
+      const avgLng = points.reduce((s, p) => s + p[1], 0) / points.length;
+      const config = detectStateFromCoords(avgLat, avgLng);
+      setStateConfig(config);
+    }
+  }, [points]);
+
   const vibrate = useCallback(() => {
     try { navigator.vibrate?.(30); } catch {}
   }, []);
 
-  // High-accuracy GPS with 5-point averaging
   const getHighAccuracyPosition = useCallback(() => {
     setGpsLoading(true);
     const readings: { lat: number; lng: number; acc: number }[] = [];
@@ -83,11 +114,7 @@ const KiraLuas = () => {
 
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
-        readings.push({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          acc: pos.coords.accuracy,
-        });
+        readings.push({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy });
         count++;
         if (count >= target) {
           navigator.geolocation.clearWatch(watchId);
@@ -96,129 +123,74 @@ const KiraLuas = () => {
           const avgAcc = readings.reduce((s, r) => s + r.acc, 0) / readings.length;
           setGpsAccuracy(Math.round(avgAcc));
           setGpsLoading(false);
-
-          if (mapInstanceRef.current) {
-            mapInstanceRef.current.setView([avgLat, avgLng], 18);
-          }
-          toast.success(`GPS tepat: ±${Math.round(avgAcc)}m`);
+          const config = detectStateFromCoords(avgLat, avgLng);
+          setStateConfig(config);
+          if (mapInstanceRef.current) mapInstanceRef.current.setView([avgLat, avgLng], 18);
+          toast.success(`GPS tepat: ±${Math.round(avgAcc)}m • ${config.state}`);
         }
       },
-      (err) => {
-        setGpsLoading(false);
-        toast.error("Gagal mendapatkan lokasi GPS");
-      },
+      () => { setGpsLoading(false); toast.error("Gagal mendapatkan lokasi GPS"); },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
 
-    // Safety timeout
     setTimeout(() => {
       navigator.geolocation.clearWatch(watchId);
       if (readings.length > 0 && count < target) {
         const avgLat = readings.reduce((s, r) => s + r.lat, 0) / readings.length;
         const avgLng = readings.reduce((s, r) => s + r.lng, 0) / readings.length;
         setGpsLoading(false);
-        if (mapInstanceRef.current) {
-          mapInstanceRef.current.setView([avgLat, avgLng], 18);
-        }
-        toast.info(`GPS: ${readings.length} bacaan sahaja`);
-      } else if (count < target) {
-        setGpsLoading(false);
-      }
+        if (mapInstanceRef.current) mapInstanceRef.current.setView([avgLat, avgLng], 18);
+      } else if (count < target) { setGpsLoading(false); }
     }, 15000);
   }, []);
 
   // Load saved lots
   useEffect(() => {
     if (!user) return;
-    supabase
-      .from("tanah")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .then(({ data }) => {
-        if (data) setSavedLots(data);
-      });
+    supabase.from("tanah").select("*").eq("user_id", user.id).order("created_at", { ascending: false })
+      .then(({ data }) => { if (data) setSavedLots(data); });
   }, [user]);
 
-  // Switch tile layer
   const switchLayer = useCallback(() => {
     if (!mapInstanceRef.current || !leafletRef.current) return;
     const L = leafletRef.current;
     const newLayer = mapLayer === "satellite" ? "street" : "satellite";
     setMapLayer(newLayer);
-
-    if (tileLayerRef.current) {
-      tileLayerRef.current.remove();
-    }
-
-    if (newLayer === "satellite") {
-      tileLayerRef.current = L.tileLayer(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        { attribution: "© Esri", maxZoom: 19 }
-      ).addTo(mapInstanceRef.current);
-    } else {
-      tileLayerRef.current = L.tileLayer(
-        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-        { attribution: "© OpenStreetMap", maxZoom: 19 }
-      ).addTo(mapInstanceRef.current);
-    }
+    if (tileLayerRef.current) tileLayerRef.current.remove();
+    tileLayerRef.current = L.tileLayer(
+      newLayer === "satellite"
+        ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      { attribution: newLayer === "satellite" ? "© Esri" : "© OpenStreetMap", maxZoom: 19 }
+    ).addTo(mapInstanceRef.current);
   }, [mapLayer]);
 
   // Initialize Leaflet map
   useEffect(() => {
     if (mode !== "map" || !mapRef.current || mapInstanceRef.current) return;
-
     import("leaflet").then((L) => {
       leafletRef.current = L;
-
-      const map = L.map(mapRef.current!, {
-        center: [4.2, 103.4],
-        zoom: 8,
-        zoomControl: false,
-        tapTolerance: 15,
-      });
-
-      // Satellite tiles by default (Esri World Imagery - high res, free)
+      const map = L.map(mapRef.current!, { center: [4.2, 103.4], zoom: 8, zoomControl: false, tapTolerance: 15 });
       tileLayerRef.current = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         { attribution: "© Esri", maxZoom: 19 }
       ).addTo(map);
-
-      // Zoom control bottom-right
       L.control.zoom({ position: "bottomright" }).addTo(map);
-
-      // Custom pin icon
-      const pinIcon = L.divIcon({
-        className: "custom-pin",
-        html: `<div style="width:14px;height:14px;background:hsl(142,55%,35%);border:3px solid white;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>`,
-        iconSize: [14, 14],
-        iconAnchor: [7, 7],
-      });
 
       map.on("click", (e: any) => {
         const newPt: [number, number] = [e.latlng.lat, e.latlng.lng];
-
-        // Magnetic snapping - avoid duplicate points within threshold
         setPoints((prev) => {
           if (prev.length > 0) {
             const lastPt = prev[prev.length - 1];
-            if (haversineDistance(lastPt, newPt) < MIN_POINT_DISTANCE) {
-              return prev; // Skip too-close point
-            }
-            // Snap to first point if close enough (to close polygon)
-            if (prev.length >= 3 && haversineDistance(prev[0], newPt) < 5) {
-              return prev; // Polygon already closed visually
-            }
+            if (haversineDistance(lastPt, newPt) < MIN_POINT_DISTANCE) return prev;
+            if (prev.length >= 3 && haversineDistance(prev[0], newPt) < 5) return prev;
           }
           return [...prev, newPt];
         });
-
         vibrate();
       });
 
       mapInstanceRef.current = map;
-
-      // High-accuracy GPS on load
       navigator.geolocation?.getCurrentPosition(
         (pos) => map.setView([pos.coords.latitude, pos.coords.longitude], 17),
         () => {},
@@ -227,112 +199,54 @@ const KiraLuas = () => {
     });
 
     return () => {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-        leafletRef.current = null;
-      }
+      if (mapInstanceRef.current) { mapInstanceRef.current.remove(); mapInstanceRef.current = null; leafletRef.current = null; }
     };
   }, [mode, vibrate]);
 
-  // Update markers and polygon when points change
+  // Update markers and polygon
   useEffect(() => {
     if (!mapInstanceRef.current || !leafletRef.current) return;
     const L = leafletRef.current;
-
-    // Clear old markers
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
     if (polygonRef.current) polygonRef.current.remove();
 
-    const pinIcon = L.divIcon({
-      className: "custom-pin",
-      html: `<div style="width:14px;height:14px;background:hsl(142,55%,35%);border:3px solid white;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>`,
-      iconSize: [14, 14],
-      iconAnchor: [7, 7],
-    });
-
-    // Add numbered markers
     points.forEach((pt, i) => {
       const numIcon = L.divIcon({
         className: "custom-pin",
-        html: `<div style="width:${i === 0 ? 20 : 14}px;height:${i === 0 ? 20 : 14}px;background:${i === 0 ? 'hsl(45,90%,55%)' : 'hsl(142,55%,35%)'};border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:bold;color:white;"></div>`,
+        html: `<div style="width:${i === 0 ? 20 : 14}px;height:${i === 0 ? 20 : 14}px;background:${i === 0 ? 'hsl(45,90%,55%)' : 'hsl(142,55%,35%)'};border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.5);"></div>`,
         iconSize: [i === 0 ? 20 : 14, i === 0 ? 20 : 14],
         iconAnchor: [i === 0 ? 10 : 7, i === 0 ? 10 : 7],
       });
       const marker = L.marker(pt, { icon: numIcon, draggable: true }).addTo(mapInstanceRef.current);
-
-      // Allow dragging to adjust points
       marker.on("dragend", (e: any) => {
-        const newLatLng = e.target.getLatLng();
-        setPoints((prev) => {
-          const updated = [...prev];
-          updated[i] = [newLatLng.lat, newLatLng.lng];
-          return updated;
-        });
+        const nl = e.target.getLatLng();
+        setPoints((prev) => { const u = [...prev]; u[i] = [nl.lat, nl.lng]; return u; });
         vibrate();
       });
-
       markersRef.current.push(marker);
     });
 
-    // Draw polygon with smooth fill
     if (points.length >= 3) {
-      polygonRef.current = L.polygon(points, {
-        color: "hsl(142, 55%, 45%)",
-        weight: 3,
-        fillColor: "hsl(142, 55%, 45%)",
-        fillOpacity: 0.25,
-        smoothFactor: 1.5,
-      }).addTo(mapInstanceRef.current);
+      polygonRef.current = L.polygon(points, { color: "hsl(142, 55%, 45%)", weight: 3, fillColor: "hsl(142, 55%, 45%)", fillOpacity: 0.25, smoothFactor: 1.5 }).addTo(mapInstanceRef.current);
     } else if (points.length === 2) {
-      // Draw line between 2 points
-      polygonRef.current = L.polyline(points, {
-        color: "hsl(142, 55%, 45%)",
-        weight: 3,
-        dashArray: "8 4",
-      }).addTo(mapInstanceRef.current);
+      polygonRef.current = L.polyline(points, { color: "hsl(142, 55%, 45%)", weight: 3, dashArray: "8 4" }).addTo(mapInstanceRef.current);
     }
   }, [points, vibrate]);
 
-  const undoLastPoint = useCallback(() => {
-    setPoints((prev) => prev.slice(0, -1));
-    vibrate();
-  }, [vibrate]);
-
-  const resetPoints = useCallback(() => {
-    setPoints([]);
-    vibrate();
-  }, [vibrate]);
+  const undoLastPoint = useCallback(() => { setPoints((p) => p.slice(0, -1)); vibrate(); }, [vibrate]);
+  const resetPoints = useCallback(() => { setPoints([]); vibrate(); }, [vibrate]);
 
   const saveLot = async () => {
-    if (!user || !namaLot.trim()) {
-      toast.error("Sila masukkan nama lot");
-      return;
-    }
-    if (!showResult) {
-      toast.error("Sila ukur keluasan terlebih dahulu");
-      return;
-    }
-
+    if (!user || !namaLot.trim()) { toast.error("Sila masukkan nama lot"); return; }
+    if (!showResult) { toast.error("Sila ukur keluasan terlebih dahulu"); return; }
     const { error } = await supabase.from("tanah").insert({
-      user_id: user.id,
-      nama_lot: namaLot.trim(),
-      keluasan: currentKeluasan,
+      user_id: user.id, nama_lot: namaLot.trim(), keluasan: currentHektar,
       koordinat: mode === "map" ? points : null,
     });
-
-    if (error) {
-      toast.error("Gagal menyimpan");
-      return;
-    }
-
+    if (error) { toast.error("Gagal menyimpan"); return; }
     toast.success("Lot berjaya disimpan!");
-    setNamaLot("");
-    setPanjang("");
-    setLebar("");
-    setPoints([]);
-
+    setNamaLot(""); setPanjang(""); setLebar(""); setPoints([]);
     const { data } = await supabase.from("tanah").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
     if (data) setSavedLots(data);
   };
@@ -343,7 +257,6 @@ const KiraLuas = () => {
     toast.success("Lot dipadam");
   };
 
-  // View saved lot on map
   const viewLotOnMap = (lot: any) => {
     if (!lot.koordinat || !Array.isArray(lot.koordinat) || lot.koordinat.length === 0) return;
     setMode("map");
@@ -351,8 +264,7 @@ const KiraLuas = () => {
       setPoints(lot.koordinat as [number, number][]);
       if (mapInstanceRef.current && leafletRef.current) {
         const L = leafletRef.current;
-        const bounds = L.latLngBounds(lot.koordinat);
-        mapInstanceRef.current.fitBounds(bounds, { padding: [30, 30] });
+        mapInstanceRef.current.fitBounds(L.latLngBounds(lot.koordinat), { padding: [30, 30] });
       }
     }, 500);
   };
@@ -361,22 +273,23 @@ const KiraLuas = () => {
     <div className="min-h-screen pb-20 px-4 pt-6 max-w-lg mx-auto">
       <PageHeader title="Kira Luas Tanah" subtitle="Ukur keluasan sawah anda dengan ketepatan tinggi" />
 
+      {/* State detection badge */}
+      {stateConfig && (
+        <div className="bg-accent border border-primary/20 rounded-2xl px-4 py-2.5 mb-4 flex items-center gap-2">
+          <MapPin className="w-4 h-4 text-primary shrink-0" />
+          <div>
+            <p className="text-xs font-bold text-foreground">📍 Unit dilaraskan automatik untuk lokasi {stateConfig.state}</p>
+            <p className="text-[10px] text-muted-foreground">{stateConfig.description}</p>
+          </div>
+        </div>
+      )}
+
       {/* Mode switcher */}
       <div className="grid grid-cols-2 gap-2 mb-4">
-        <button
-          onClick={() => setMode("manual")}
-          className={`h-12 rounded-2xl font-bold text-sm border-2 transition-all ${
-            mode === "manual" ? "border-primary bg-accent text-accent-foreground" : "border-border text-muted-foreground"
-          }`}
-        >
+        <button onClick={() => setMode("manual")} className={`h-12 rounded-2xl font-bold text-sm border-2 transition-all ${mode === "manual" ? "border-primary bg-accent text-accent-foreground" : "border-border text-muted-foreground"}`}>
           📏 Kira Manual
         </button>
-        <button
-          onClick={() => setMode("map")}
-          className={`h-12 rounded-2xl font-bold text-sm border-2 transition-all ${
-            mode === "map" ? "border-primary bg-accent text-accent-foreground" : "border-border text-muted-foreground"
-          }`}
-        >
+        <button onClick={() => setMode("map")} className={`h-12 rounded-2xl font-bold text-sm border-2 transition-all ${mode === "map" ? "border-primary bg-accent text-accent-foreground" : "border-border text-muted-foreground"}`}>
           🛰️ Lukis Atas Peta
         </button>
       </div>
@@ -394,27 +307,16 @@ const KiraLuas = () => {
         </div>
       ) : (
         <div className="space-y-3">
-          {/* Map container - taller for better UX */}
           <div className="relative">
             <div ref={mapRef} className="w-full h-80 rounded-2xl overflow-hidden border-2 border-primary/30 z-0" />
-
-            {/* Layer toggle */}
-            <button
-              onClick={switchLayer}
-              className="absolute top-3 right-3 z-[1000] bg-card/90 backdrop-blur-sm rounded-xl p-2.5 shadow-lg border border-border"
-              title={mapLayer === "satellite" ? "Tukar ke peta jalan" : "Tukar ke satelit"}
-            >
+            <button onClick={switchLayer} className="absolute top-3 right-3 z-[1000] bg-card/90 backdrop-blur-sm rounded-xl p-2.5 shadow-lg border border-border">
               <Layers className="w-5 h-5 text-foreground" />
             </button>
-
-            {/* GPS accuracy badge */}
             {gpsAccuracy !== null && (
               <div className="absolute top-3 left-3 z-[1000] bg-primary/90 text-primary-foreground text-xs font-bold px-3 py-1.5 rounded-full">
                 GPS ±{gpsAccuracy}m
               </div>
             )}
-
-            {/* Real-time area overlay */}
             {points.length >= 3 && (
               <div className="absolute bottom-3 left-3 right-3 z-[1000] bg-card/95 backdrop-blur-sm rounded-xl px-4 py-2.5 shadow-lg border border-border">
                 <div className="flex justify-between items-center">
@@ -429,61 +331,34 @@ const KiraLuas = () => {
                   </div>
                   <div className="w-px h-8 bg-border" />
                   <div className="text-center flex-1">
-                    <p className="text-[10px] text-muted-foreground">Relong</p>
-                    <p className="text-sm font-bold text-foreground">{mapRelong.toFixed(4)}</p>
+                    <p className="text-[10px] text-muted-foreground">{stateConfig?.unitName || "Relong"}</p>
+                    <p className="text-sm font-bold text-foreground">{calculateLocalRelong(mapEkar, stateConfig || { state: "Malaysia", unitName: "Ekar", relongRatio: 1, description: "" }).toFixed(4)}</p>
                   </div>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Map controls - big buttons for mobile */}
           <div className="grid grid-cols-4 gap-2">
-            <Button
-              onClick={getHighAccuracyPosition}
-              variant="outline"
-              disabled={gpsLoading}
-              className="h-12 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-semibold px-1"
-            >
+            <Button onClick={getHighAccuracyPosition} variant="outline" disabled={gpsLoading} className="h-12 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-semibold px-1">
               <Crosshair className={`w-5 h-5 ${gpsLoading ? "animate-spin" : ""}`} />
               {gpsLoading ? "..." : "GPS"}
             </Button>
-            <Button
-              onClick={undoLastPoint}
-              variant="outline"
-              disabled={points.length === 0}
-              className="h-12 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-semibold px-1"
-            >
-              <Undo2 className="w-5 h-5" />
-              Undo
+            <Button onClick={undoLastPoint} variant="outline" disabled={points.length === 0} className="h-12 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-semibold px-1">
+              <Undo2 className="w-5 h-5" /> Undo
             </Button>
-            <Button
-              onClick={resetPoints}
-              variant="outline"
-              disabled={points.length === 0}
-              className="h-12 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-semibold px-1"
-            >
-              <RotateCcw className="w-5 h-5" />
-              Reset
+            <Button onClick={resetPoints} variant="outline" disabled={points.length === 0} className="h-12 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-semibold px-1">
+              <RotateCcw className="w-5 h-5" /> Reset
             </Button>
-            <Button
-              onClick={switchLayer}
-              variant="outline"
-              className="h-12 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-semibold px-1"
-            >
-              <Layers className="w-5 h-5" />
-              {mapLayer === "satellite" ? "Peta" : "Satelit"}
+            <Button onClick={switchLayer} variant="outline" className="h-12 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-semibold px-1">
+              <Layers className="w-5 h-5" /> {mapLayer === "satellite" ? "Peta" : "Satelit"}
             </Button>
           </div>
-
-          <div className="flex items-center justify-between px-1">
-            <p className="text-xs text-muted-foreground">
-              {points.length} titik ditanda • Tap peta untuk tambah • Seret pin untuk adjust
-            </p>
-          </div>
+          <p className="text-xs text-muted-foreground px-1">{points.length} titik ditanda • Tap peta untuk tambah • Seret pin untuk adjust</p>
         </div>
       )}
 
+      {/* RESULTS */}
       {showResult && (
         <div className="bg-accent rounded-2xl p-5 space-y-3 mt-4">
           <div className="flex items-center gap-2 mb-1">
@@ -498,28 +373,98 @@ const KiraLuas = () => {
           )}
           <div className="flex justify-between">
             <span className="text-muted-foreground text-sm">Hektar</span>
-            <span className="font-extrabold text-primary text-lg">{(mode === "manual" ? hektar : mapHektar).toFixed(4)}</span>
+            <span className="font-extrabold text-primary text-lg">{currentHektar.toFixed(4)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground text-sm">Ekar</span>
-            <span className="font-bold text-foreground">{(mode === "manual" ? ekar : mapEkar).toFixed(4)}</span>
+            <span className="font-bold text-foreground">{currentEkar.toFixed(4)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-muted-foreground text-sm">Relong (Kedah/Penang)</span>
-            <span className="font-bold text-foreground">{(mode === "manual" ? relong : mapRelong).toFixed(4)}</span>
+            <span className="text-muted-foreground text-sm">{relongLabel}</span>
+            <span className="font-bold text-foreground">{localRelong.toFixed(4)}</span>
           </div>
 
           {/* Save */}
           <div className="pt-3 border-t border-border space-y-3">
-            <Input
-              placeholder="Nama lot (cth: Lot Belakang Rumah)"
-              value={namaLot}
-              onChange={(e) => setNamaLot(e.target.value)}
-              className="h-11 rounded-xl"
-            />
+            <Input placeholder="Nama lot (cth: Lot Belakang Rumah)" value={namaLot} onChange={(e) => setNamaLot(e.target.value)} className="h-11 rounded-xl" />
             <Button onClick={saveLot} className="w-full h-12 rounded-2xl gap-2 font-bold">
               <Save className="w-4 h-4" /> Simpan Lot
             </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ANALISA KEPERLUAN */}
+      {showResult && currentHektar > 0 && (
+        <div className="bg-card border border-border rounded-2xl p-5 space-y-4 mt-4">
+          <div className="flex items-center gap-2">
+            <Sprout className="w-5 h-5 text-primary" />
+            <span className="font-bold text-foreground">Analisa Keperluan</span>
+          </div>
+
+          {/* Crop selector */}
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Jenis Tanaman</label>
+            <div className="flex flex-wrap gap-2">
+              {CROP_OPTIONS.map((c) => (
+                <button key={c.value} onClick={() => setSelectedCrop(c.value)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${selectedCrop === c.value ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Analysis results */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-accent rounded-xl p-3">
+              <p className="text-[10px] text-muted-foreground font-medium">🌱 Benih / Anak Benih</p>
+              <p className="text-lg font-extrabold text-foreground">{cropAnalysis.seedlings.toLocaleString()}</p>
+            </div>
+            <div className="bg-accent rounded-xl p-3">
+              <p className="text-[10px] text-muted-foreground font-medium">🧪 Baja (beg 50kg)</p>
+              <p className="text-lg font-extrabold text-foreground">{cropAnalysis.fertilizerBags}</p>
+            </div>
+            <div className="bg-accent rounded-xl p-3">
+              <p className="text-[10px] text-muted-foreground font-medium">📦 Anggaran Hasil</p>
+              <p className="text-lg font-extrabold text-primary">{cropAnalysis.estimatedYield} tan</p>
+            </div>
+            <div className="bg-accent rounded-xl p-3">
+              <p className="text-[10px] text-muted-foreground font-medium">💰 Anggaran Pendapatan</p>
+              <p className="text-lg font-extrabold text-foreground">RM {cropAnalysis.estimatedRevenue.toLocaleString()}</p>
+            </div>
+          </div>
+
+          {/* Zakat & Machinery */}
+          <div className="border-t border-border pt-3 space-y-2">
+            <div className="flex items-center gap-2 mb-2">
+              <Droplets className="w-4 h-4 text-primary" />
+              <span className="text-sm font-bold text-foreground">Zakat & Jentera</span>
+            </div>
+            <div className="flex gap-2 mb-2">
+              <button onClick={() => setIsRainFed(true)} className={`px-3 py-1 rounded-full text-xs font-bold ${isRainFed ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                🌧️ Hujan (10%)
+              </button>
+              <button onClick={() => setIsRainFed(false)} className={`px-3 py-1 rounded-full text-xs font-bold ${!isRainFed ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                💧 Saliran (5%)
+              </button>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Zakat Pertanian</span>
+              <span className="font-bold text-foreground">RM {zakatAmount.toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Kos Bajak (anggaran)</span>
+              <span className="font-bold text-foreground">RM {machineryCost.bajak.toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Kos Tuai (anggaran)</span>
+              <span className="font-bold text-foreground">RM {machineryCost.tuai.toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between text-sm pt-1 border-t border-border">
+              <span className="text-muted-foreground font-semibold">Jumlah Jentera</span>
+              <span className="font-extrabold text-primary">RM {machineryCost.total.toLocaleString()}</span>
+            </div>
           </div>
         </div>
       )}
@@ -541,25 +486,17 @@ const KiraLuas = () => {
                   </button>
                   <div className="flex items-center gap-2 ml-2">
                     {lot.koordinat && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 rounded-xl text-xs gap-1"
+                      <Button size="sm" variant="outline" className="h-8 rounded-xl text-xs gap-1"
                         onClick={async () => {
                           const coords = Array.isArray(lot.koordinat) ? lot.koordinat : [];
                           if (coords.length < 3) { toast.error("Perlu sekurang-kurangnya 3 titik"); return; }
                           toast.info("Mengimbas NDVI...");
                           try {
-                            const { data, error } = await supabase.functions.invoke("get-ndvi-data", {
-                              body: { tanah_id: lot.id, koordinat: coords },
-                            });
+                            const { data, error } = await supabase.functions.invoke("get-ndvi-data", { body: { tanah_id: lot.id, koordinat: coords } });
                             if (error) throw error;
                             toast.success(`NDVI: ${data.summary.overall_status} (purata ${data.summary.avg_ndvi})`);
-                          } catch (e: any) {
-                            toast.error("Gagal imbas NDVI");
-                          }
-                        }}
-                      >
+                          } catch { toast.error("Gagal imbas NDVI"); }
+                        }}>
                         <Satellite className="w-3 h-3" /> NDVI
                       </Button>
                     )}
