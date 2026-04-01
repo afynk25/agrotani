@@ -191,6 +191,48 @@ const KitaranContent = () => {
         </div>
       )}
 
+      {/* E-Logbook Voice Entry */}
+      {cycles.length > 0 && (
+        <div className="bg-card border border-border rounded-2xl p-4 space-y-3 mb-4">
+          <div className="flex items-center gap-2">
+            <BookOpen className="w-4 h-4 text-primary" />
+            <span className="text-sm font-bold text-foreground">E-Logbook (MyGAP/MSPO)</span>
+          </div>
+          <Textarea
+            placeholder="Catat aktiviti di sini atau guna suara..."
+            value={logNote}
+            onChange={(e) => setLogNote(e.target.value)}
+            className="min-h-[60px] rounded-xl text-sm"
+          />
+          <div className="flex gap-2">
+            <VoiceInput
+              onTranscript={(text) => setLogNote((prev) => prev ? prev + " " + text : text)}
+              label="🎤 Catat Suara"
+              className="flex-1"
+            />
+            <Button
+              onClick={async () => {
+                if (!user || !logNote.trim() || !cycles[0]) return;
+                const { error } = await supabase.from("aktiviti").insert({
+                  user_id: user.id,
+                  cycle_id: cycles[0].id,
+                  jenis: "logbook",
+                  nota: logNote.trim(),
+                  kos: 0,
+                });
+                if (error) { toast.error("Gagal simpan"); return; }
+                toast.success("Catatan logbook disimpan!");
+                setLogNote("");
+              }}
+              disabled={!logNote.trim()}
+              className="h-12 rounded-2xl font-bold"
+            >
+              Simpan
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-4">
         {cycles.map((cycle) => (
           <div key={cycle.id} className="relative">
