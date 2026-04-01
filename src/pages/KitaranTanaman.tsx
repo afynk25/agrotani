@@ -6,7 +6,9 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { Sprout, Plus, Trash2, CheckCircle2, Circle, Clock } from "lucide-react";
+import { Sprout, Plus, Trash2, CheckCircle2, Circle, Clock, BookOpen } from "lucide-react";
+import VoiceInput from "@/components/VoiceInput";
+import { Textarea } from "@/components/ui/textarea";
 
 const FASA_LIST = [
   { nama: "Penyediaan Tanah", hari: 14 },
@@ -111,6 +113,7 @@ const KitaranContent = () => {
   const [showForm, setShowForm] = useState(false);
   const [newDate, setNewDate] = useState(new Date().toISOString().split("T")[0]);
   const [selectedTanah, setSelectedTanah] = useState("");
+  const [logNote, setLogNote] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -186,6 +189,48 @@ const KitaranContent = () => {
           <p className="text-sm text-muted-foreground max-w-xs">
             Belum ada kitaran. Tekan butang di atas untuk mula menjejak fasa tanaman anda.
           </p>
+        </div>
+      )}
+
+      {/* E-Logbook Voice Entry */}
+      {cycles.length > 0 && (
+        <div className="bg-card border border-border rounded-2xl p-4 space-y-3 mb-4">
+          <div className="flex items-center gap-2">
+            <BookOpen className="w-4 h-4 text-primary" />
+            <span className="text-sm font-bold text-foreground">E-Logbook (MyGAP/MSPO)</span>
+          </div>
+          <Textarea
+            placeholder="Catat aktiviti di sini atau guna suara..."
+            value={logNote}
+            onChange={(e) => setLogNote(e.target.value)}
+            className="min-h-[60px] rounded-xl text-sm"
+          />
+          <div className="flex gap-2">
+            <VoiceInput
+              onTranscript={(text) => setLogNote((prev) => prev ? prev + " " + text : text)}
+              label="🎤 Catat Suara"
+              className="flex-1"
+            />
+            <Button
+              onClick={async () => {
+                if (!user || !logNote.trim() || !cycles[0]) return;
+                const { error } = await supabase.from("aktiviti").insert({
+                  user_id: user.id,
+                  cycle_id: cycles[0].id,
+                  jenis: "logbook",
+                  nota: logNote.trim(),
+                  kos: 0,
+                });
+                if (error) { toast.error("Gagal simpan"); return; }
+                toast.success("Catatan logbook disimpan!");
+                setLogNote("");
+              }}
+              disabled={!logNote.trim()}
+              className="h-12 rounded-2xl font-bold"
+            >
+              Simpan
+            </Button>
+          </div>
         </div>
       )}
 
