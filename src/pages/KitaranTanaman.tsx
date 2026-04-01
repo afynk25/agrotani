@@ -113,6 +113,7 @@ const KitaranContent = () => {
   const [showForm, setShowForm] = useState(false);
   const [newDate, setNewDate] = useState(new Date().toISOString().split("T")[0]);
   const [selectedTanah, setSelectedTanah] = useState("");
+  const [logNote, setLogNote] = useState("");
 
   useEffect(() => {
     if (!user) return;
