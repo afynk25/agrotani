@@ -6,7 +6,9 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { Sprout, Plus, Trash2, CheckCircle2, Circle, Clock } from "lucide-react";
+import { Sprout, Plus, Trash2, CheckCircle2, Circle, Clock, BookOpen } from "lucide-react";
+import VoiceInput from "@/components/VoiceInput";
+import { Textarea } from "@/components/ui/textarea";
 
 const FASA_LIST = [
   { nama: "Penyediaan Tanah", hari: 14 },
