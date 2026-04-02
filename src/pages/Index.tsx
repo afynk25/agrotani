@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList, TrendingUp, TrendingDown, Minus, Shield } from "lucide-react";
 import QuickAction from "@/components/QuickAction";
 import StatCard from "@/components/StatCard";
 import WeatherWidget from "@/components/WeatherWidget";

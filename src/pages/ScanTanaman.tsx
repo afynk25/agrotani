@@ -20,8 +20,8 @@ const ScanContent = () => {
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
       (pos) => {
-        const s = detectState(pos.coords.latitude, pos.coords.longitude);
-        if (s) setUserState(s);
+        const cfg = detectStateFromCoords(pos.coords.latitude, pos.coords.longitude);
+        if (cfg) setUserState(cfg.state);
       },
       () => {},
       { enableHighAccuracy: false, timeout: 5000 }
