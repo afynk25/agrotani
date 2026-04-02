@@ -69,6 +69,7 @@ const AppRoutes = () => {
         <Route path="/dashboard-agent" element={<ProtectedRoute><DashboardAgent /></ProtectedRoute>} />
         <Route path="/tempahan" element={<ProtectedRoute><TempahanSaya /></ProtectedRoute>} />
         <Route path="/affiliate" element={<ProtectedRoute><Affiliate /></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       {user && <BottomNav />}
