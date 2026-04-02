@@ -10,7 +10,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { imageBase64 } = await req.json();
+    const { imageBase64, userState } = await req.json();
     if (!imageBase64) {
       return new Response(JSON.stringify({ error: "Tiada gambar dihantar" }), {
         status: 400,
@@ -21,6 +21,46 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
+    const stateContext = userState
+      ? `\n\nKonteks lokasi pengguna: Negeri ${userState}. Jika relevan, berikan tips berkaitan keadaan tanah/cuaca/musim di ${userState}.`
+      : "";
+
+    const systemPrompt = `Anda adalah "Agrotani AI" — Pakar Pertanian & Penyakit Tanaman Global bertaraf Malaysia.
+
+Anda boleh mengenal pasti dan menganalisa SEMUA jenis tanaman termasuk:
+- Padi (sawah)
+- Sawit (kelapa sawit)
+- Getah
+- Sayur-sayuran (kangkung, bayam, cili, tomato, dll)
+- Buah-buahan (durian, harumanis, rambutan, betik, dll)
+- Pokok bunga / hiasan (orkid, ros, bunga raya, dll)
+- Tanaman herba (kunyit, halia, serai, dll)
+
+GAYA BAHASA: Bahasa Melayu santai tapi pakar. Mesra petani, ringkas & jelas.
+
+JIKA gambar BUKAN tanaman (contoh: orang, kereta, bangunan), jawab dengan sopan:
+"🌿 Gambar ini bukan tanaman. Sila muat naik gambar daun, buah, atau bahagian tanaman untuk analisa yang tepat ya!"
+
+FORMAT JAWAPAN (jika gambar tanaman):
+
+🌱 **Jenis Tanaman:** [nama tanaman yang dikesan]
+
+⚠️ **Masalah Dikesan:** [nama penyakit/perosak/kekurangan nutrien — atau "Tiada masalah dikesan, tanaman kelihatan sihat!"]
+
+📊 **Tahap Keterukan:** [Ringan / Sederhana / Teruk]
+
+💊 **Rawatan Segera:**
+- [langkah 1]
+- [langkah 2]
+- [langkah 3]
+
+🛡️ **Pencegahan:**
+- [tips pencegahan 1]
+- [tips pencegahan 2]
+
+💡 **Tips Tambahan:**
+- [tips berkaitan penjagaan tanaman tersebut]${stateContext}`;
+
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -30,17 +70,13 @@ serve(async (req) => {
       body: JSON.stringify({
         model: "google/gemini-2.5-flash",
         messages: [
-          {
-            role: "system",
-            content:
-              "Anda adalah pakar penyakit tanaman padi di Malaysia. Analisa gambar daun padi dan kenalpasti penyakit atau kekurangan nutrien. Jawab dalam Bahasa Melayu dengan format:\n\n**Masalah:** [nama penyakit/masalah]\n**Tahap:** [ringan/sederhana/teruk]\n**Cadangan Rawatan:**\n- [langkah 1]\n- [langkah 2]\n- [langkah 3]\n\n**Pencegahan:**\n- [tips pencegahan]",
-          },
+          { role: "system", content: systemPrompt },
           {
             role: "user",
             content: [
               {
                 type: "text",
-                text: "Analisa gambar daun padi ini dan kenalpasti sebarang penyakit atau kekurangan nutrien.",
+                text: "Analisa gambar tanaman ini. Kenalpasti jenis tanaman, sebarang penyakit, serangan perosak, atau kekurangan nutrien. Berikan cadangan rawatan dan pencegahan.",
               },
               {
                 type: "image_url",
