@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList, TrendingUp, TrendingDown, Minus, Shield } from "lucide-react";
 import QuickAction from "@/components/QuickAction";
 import StatCard from "@/components/StatCard";
 import WeatherWidget from "@/components/WeatherWidget";
@@ -45,16 +45,17 @@ const Index = () => {
   const [stats, setStats] = useState({ keluasan: 0, hasil: 0, pendapatan: 0, kos: 0 });
   const [nama, setNama] = useState("");
   const [isAgent, setIsAgent] = useState(false);
-
+  const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
     if (!user) return;
     const load = async () => {
-      const [tanahRes, hasilRes, kosRes, profileRes, agentRes] = await Promise.all([
+      const [tanahRes, hasilRes, kosRes, profileRes, agentRes, roleRes] = await Promise.all([
         supabase.from("tanah").select("keluasan").eq("user_id", user.id),
         supabase.from("hasil").select("hasil_kg, pendapatan_rm").eq("user_id", user.id),
         supabase.from("kos").select("jumlah_rm").eq("user_id", user.id),
         supabase.from("profiles").select("nama").eq("user_id", user.id).maybeSingle(),
         supabase.from("agents").select("id").eq("user_id", user.id).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle(),
       ]);
       setStats({
         keluasan: (tanahRes.data || []).reduce((s, t) => s + Number(t.keluasan), 0),
@@ -64,6 +65,7 @@ const Index = () => {
       });
       setNama(profileRes.data?.nama || "");
       setIsAgent(!!agentRes.data);
+      setIsAdmin(!!roleRes.data);
     };
     load();
   }, [user]);
@@ -139,6 +141,9 @@ const Index = () => {
             <QuickAction icon={Briefcase} label="Jadi Agent Servis" description="Tawarkan servis anda" path="/daftar-agent" variant="yellow" />
           )}
           <QuickAction icon={Share2} label="Program Affiliate" description="Jana pendapatan rujukan" path="/affiliate" variant="accent" />
+          {isAdmin && (
+            <QuickAction icon={Shield} label="Dashboard Admin" description="Panel pentadbir & analitik" path="/admin" variant="yellow" />
+          )}
         </div>
       </div>
     </div>

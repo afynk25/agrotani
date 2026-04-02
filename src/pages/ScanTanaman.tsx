@@ -1,19 +1,32 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import PageHeader from "@/components/PageHeader";
 import PremiumGate from "@/components/PremiumGate";
-import { Camera, Upload, Loader2 } from "lucide-react";
+import { Camera, Upload, Loader2, Leaf } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
+import { detectStateFromCoords } from "@/lib/gps-units";
 
 const ScanContent = () => {
   const { user } = useAuth();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [userState, setUserState] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition(
+      (pos) => {
+        const cfg = detectStateFromCoords(pos.coords.latitude, pos.coords.longitude);
+        if (cfg) setUserState(cfg.state);
+      },
+      () => {},
+      { enableHighAccuracy: false, timeout: 5000 }
+    );
+  }, []);
 
   const handleFile = (file: File) => {
     if (!file.type.startsWith("image/")) { toast.error("Sila pilih fail gambar"); return; }
@@ -29,7 +42,9 @@ const ScanContent = () => {
     setResult(null);
     try {
       const base64 = imagePreview.split(",")[1];
-      const { data, error } = await supabase.functions.invoke("ai-scan", { body: { imageBase64: base64 } });
+      const { data, error } = await supabase.functions.invoke("ai-scan", {
+        body: { imageBase64: base64, userState: userState || undefined },
+      });
       if (error) throw error;
       setResult(data.result);
       await supabase.from("scan_history").insert({ user_id: user.id, masalah: data.result, cadangan: "" });
@@ -42,16 +57,23 @@ const ScanContent = () => {
 
   return (
     <div className="min-h-screen pb-20 px-5 pt-6 max-w-lg mx-auto">
-      <PageHeader title="Scan Penyakit" subtitle="Kesan penyakit tanaman via gambar" />
+      <PageHeader title="Agrotani AI Scanner" subtitle="Kesan penyakit semua jenis tanaman" />
       <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])} />
 
       {!imagePreview ? (
         <div className="flex flex-col items-center py-12">
           <div className="w-20 h-20 rounded-3xl gradient-gold flex items-center justify-center mb-5">
-            <Camera className="w-10 h-10 text-foreground" />
+            <Leaf className="w-10 h-10 text-foreground" />
           </div>
-          <h2 className="text-lg font-extrabold text-foreground mb-2">Scan Tanaman AI</h2>
-          <p className="text-sm text-muted-foreground mb-6 max-w-xs text-center">Ambil gambar daun padi. AI akan kenalpasti penyakit dan beri cadangan rawatan.</p>
+          <h2 className="text-lg font-extrabold text-foreground mb-2">Agrotani AI</h2>
+          <p className="text-sm text-muted-foreground mb-6 max-w-xs text-center">
+            Ambil gambar mana-mana tanaman — padi, sawit, sayur, buah, bunga. AI akan kenalpasti penyakit & beri cadangan rawatan.
+          </p>
+          {userState && (
+            <div className="bg-accent rounded-xl px-3 py-1.5 mb-4 text-xs text-accent-foreground font-medium">
+              📍 Lokasi dikesan: {userState}
+            </div>
+          )}
           <div className="flex gap-3 w-full">
             <Button onClick={() => fileRef.current?.click()} className="flex-1 h-14 rounded-2xl gap-2 font-bold"><Camera className="w-5 h-5" /> Ambil Gambar</Button>
             <Button variant="outline" onClick={() => { if (fileRef.current) { fileRef.current.removeAttribute("capture"); fileRef.current.click(); fileRef.current.setAttribute("capture", "environment"); } }} className="flex-1 h-14 rounded-2xl gap-2 font-bold"><Upload className="w-5 h-5" /> Muat Naik</Button>
@@ -65,13 +87,13 @@ const ScanContent = () => {
           </div>
           {!result && (
             <Button onClick={analyze} disabled={loading} className="w-full h-14 rounded-2xl font-bold gap-2">
-              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Camera className="w-5 h-5" />}
+              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Leaf className="w-5 h-5" />}
               {loading ? "Menganalisa..." : "Analisa Sekarang"}
             </Button>
           )}
           {result && (
             <div className="bg-accent rounded-2xl p-5">
-              <h3 className="font-bold text-accent-foreground mb-3">Keputusan Analisa</h3>
+              <h3 className="font-bold text-accent-foreground mb-3">🌿 Keputusan Agrotani AI</h3>
               <div className="prose prose-sm max-w-none text-foreground"><ReactMarkdown>{result}</ReactMarkdown></div>
               <Button variant="outline" onClick={() => { setImagePreview(null); setResult(null); }} className="w-full mt-4 h-12 rounded-2xl">Scan Lagi</Button>
             </div>
