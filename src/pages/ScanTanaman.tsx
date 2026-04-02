@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
-import { detectState } from "@/lib/gps-units";
+import { detectStateFromCoords } from "@/lib/gps-units";
 
 const ScanContent = () => {
   const { user } = useAuth();
