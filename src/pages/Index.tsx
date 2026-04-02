@@ -49,12 +49,13 @@ const Index = () => {
   useEffect(() => {
     if (!user) return;
     const load = async () => {
-      const [tanahRes, hasilRes, kosRes, profileRes, agentRes] = await Promise.all([
+      const [tanahRes, hasilRes, kosRes, profileRes, agentRes, roleRes] = await Promise.all([
         supabase.from("tanah").select("keluasan").eq("user_id", user.id),
         supabase.from("hasil").select("hasil_kg, pendapatan_rm").eq("user_id", user.id),
         supabase.from("kos").select("jumlah_rm").eq("user_id", user.id),
         supabase.from("profiles").select("nama").eq("user_id", user.id).maybeSingle(),
         supabase.from("agents").select("id").eq("user_id", user.id).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle(),
       ]);
       setStats({
         keluasan: (tanahRes.data || []).reduce((s, t) => s + Number(t.keluasan), 0),
