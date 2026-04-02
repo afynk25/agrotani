@@ -21,6 +21,7 @@ import DaftarAgent from "./pages/DaftarAgent";
 import DashboardAgent from "./pages/DashboardAgent";
 import TempahanSaya from "./pages/TempahanSaya";
 import Affiliate from "./pages/Affiliate";
+import AdminDashboard from "./pages/AdminDashboard";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
