@@ -141,6 +141,9 @@ const Index = () => {
             <QuickAction icon={Briefcase} label="Jadi Agent Servis" description="Tawarkan servis anda" path="/daftar-agent" variant="yellow" />
           )}
           <QuickAction icon={Share2} label="Program Affiliate" description="Jana pendapatan rujukan" path="/affiliate" variant="accent" />
+          {isAdmin && (
+            <QuickAction icon={Shield} label="Dashboard Admin" description="Panel pentadbir & analitik" path="/admin" variant="yellow" />
+          )}
         </div>
       </div>
     </div>
