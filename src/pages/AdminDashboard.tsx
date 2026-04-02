@@ -10,6 +10,8 @@ import { AdminDiseaseAlerts } from "@/components/admin/AdminDiseaseAlerts";
 import { AdminSubsidy } from "@/components/admin/AdminSubsidy";
 import { AdminBroadcast } from "@/components/admin/AdminBroadcast";
 import { AdminExport } from "@/components/admin/AdminExport";
+import { AdminUserManagement } from "@/components/admin/AdminUserManagement";
+import { AdminHeatmap } from "@/components/admin/AdminHeatmap";
 import { Shield } from "lucide-react";
 
 const AdminDashboard = () => {
