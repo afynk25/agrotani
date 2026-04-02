@@ -45,7 +45,7 @@ const Index = () => {
   const [stats, setStats] = useState({ keluasan: 0, hasil: 0, pendapatan: 0, kos: 0 });
   const [nama, setNama] = useState("");
   const [isAgent, setIsAgent] = useState(false);
-
+  const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
     if (!user) return;
     const load = async () => {
