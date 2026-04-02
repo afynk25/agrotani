@@ -136,6 +136,39 @@ export type Database = {
           },
         ]
       }
+      broadcast_messages: {
+        Row: {
+          admin_id: string
+          created_at: string
+          id: string
+          lat: number | null
+          lon: number | null
+          message: string
+          radius_km: number | null
+          target_negeri: string | null
+        }
+        Insert: {
+          admin_id: string
+          created_at?: string
+          id?: string
+          lat?: number | null
+          lon?: number | null
+          message: string
+          radius_km?: number | null
+          target_negeri?: string | null
+        }
+        Update: {
+          admin_id?: string
+          created_at?: string
+          id?: string
+          lat?: number | null
+          lon?: number | null
+          message?: string
+          radius_km?: number | null
+          target_negeri?: string | null
+        }
+        Relationships: []
+      }
       chat_history: {
         Row: {
           content: string
@@ -580,6 +613,24 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       wallet: {
         Row: {
           balance: number
@@ -642,10 +693,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -772,6 +829,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
   },
 } as const
