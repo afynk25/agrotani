@@ -65,6 +65,7 @@ const Index = () => {
       });
       setNama(profileRes.data?.nama || "");
       setIsAgent(!!agentRes.data);
+      setIsAdmin(!!roleRes.data);
     };
     load();
   }, [user]);
