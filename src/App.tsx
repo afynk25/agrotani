@@ -21,6 +21,7 @@ import DaftarAgent from "./pages/DaftarAgent";
 import DashboardAgent from "./pages/DashboardAgent";
 import TempahanSaya from "./pages/TempahanSaya";
 import Affiliate from "./pages/Affiliate";
+import AdminDashboard from "./pages/AdminDashboard";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -68,6 +69,7 @@ const AppRoutes = () => {
         <Route path="/dashboard-agent" element={<ProtectedRoute><DashboardAgent /></ProtectedRoute>} />
         <Route path="/tempahan" element={<ProtectedRoute><TempahanSaya /></ProtectedRoute>} />
         <Route path="/affiliate" element={<ProtectedRoute><Affiliate /></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       {user && <BottomNav />}
