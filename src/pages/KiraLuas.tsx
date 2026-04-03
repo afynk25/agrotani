@@ -990,6 +990,29 @@ const KiraLuas = () => {
                         <Satellite className="w-3 h-3" /> NDVI
                       </Button>
                     )}
+                    <Button size="sm" variant="outline" className="h-8 rounded-xl text-xs gap-1"
+                      onClick={() => {
+                        const lotHektar = Number(lot.keluasan);
+                        const lotEkar = lotHektar * 2.471;
+                        const coords = Array.isArray(lot.koordinat) ? lot.koordinat : null;
+                        const lotState = coords && coords.length > 0 ? detectStateFromCoords(coords[0][0], coords[0][1]) : stateConfig;
+                        const lotRelong = lotState ? calculateLocalRelong(lotEkar, lotState) : lotEkar;
+                        exportLotPDF({
+                          namaLot: lot.nama_lot,
+                          hektar: lotHektar,
+                          ekar: lotEkar,
+                          relong: lotRelong,
+                          relongLabel: lotState?.unitName || "Ekar",
+                          perimeter: coords ? calculatePerimeter(coords) : 0,
+                          stateConfig: lotState,
+                          selectedCrop,
+                          isRainFed,
+                          koordinat: coords,
+                        });
+                        toast.success("PDF berjaya dimuat turun!");
+                      }}>
+                      <FileDown className="w-3 h-3" /> PDF
+                    </Button>
                     <button onClick={() => deleteLot(lot.id)} className="text-muted-foreground hover:text-destructive">
                       <Trash2 className="w-4 h-4" />
                     </button>
