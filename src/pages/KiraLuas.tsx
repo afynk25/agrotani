@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import PageHeader from "@/components/PageHeader";
-import { MapPin, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers, Satellite, Sprout, Droplets, Footprints, Triangle, Circle, Square, Ruler, Navigation, Signal, Plus, MapPinned } from "lucide-react";
+import { MapPin, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers, Satellite, Sprout, Droplets, Footprints, Triangle, Circle, Square, Ruler, Navigation, Signal, Plus, MapPinned, FileDown } from "lucide-react";
+import { exportLotPDF } from "@/lib/pdf-export";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
@@ -602,6 +603,24 @@ const KiraLuas = () => {
           <Button onClick={saveLot} className="w-full h-12 rounded-2xl gap-2 font-bold">
             <Save className="w-4 h-4" /> Simpan ke Kebun Saya
           </Button>
+          <Button variant="outline" className="w-full h-12 rounded-2xl gap-2 font-bold" onClick={() => {
+            const coords = mode === "map" ? points : mode === "walk" ? walkPoints : null;
+            exportLotPDF({
+              namaLot: namaLot || "Lot Tanah",
+              hektar: currentHektar,
+              ekar: currentEkar,
+              relong: localRelong,
+              relongLabel,
+              perimeter: currentPerimeter,
+              stateConfig,
+              selectedCrop,
+              isRainFed,
+              koordinat: coords,
+            });
+            toast.success("PDF berjaya dimuat turun!");
+          }}>
+            <FileDown className="w-4 h-4" /> Muat Turun PDF
+          </Button>
         </div>
       </div>
     );
@@ -971,6 +990,29 @@ const KiraLuas = () => {
                         <Satellite className="w-3 h-3" /> NDVI
                       </Button>
                     )}
+                    <Button size="sm" variant="outline" className="h-8 rounded-xl text-xs gap-1"
+                      onClick={() => {
+                        const lotHektar = Number(lot.keluasan);
+                        const lotEkar = lotHektar * 2.471;
+                        const coords = Array.isArray(lot.koordinat) ? lot.koordinat : null;
+                        const lotState = coords && coords.length > 0 ? detectStateFromCoords(coords[0][0], coords[0][1]) : stateConfig;
+                        const lotRelong = lotState ? calculateLocalRelong(lotEkar, lotState) : lotEkar;
+                        exportLotPDF({
+                          namaLot: lot.nama_lot,
+                          hektar: lotHektar,
+                          ekar: lotEkar,
+                          relong: lotRelong,
+                          relongLabel: lotState?.unitName || "Ekar",
+                          perimeter: coords ? calculatePerimeter(coords) : 0,
+                          stateConfig: lotState,
+                          selectedCrop,
+                          isRainFed,
+                          koordinat: coords,
+                        });
+                        toast.success("PDF berjaya dimuat turun!");
+                      }}>
+                      <FileDown className="w-3 h-3" /> PDF
+                    </Button>
                     <button onClick={() => deleteLot(lot.id)} className="text-muted-foreground hover:text-destructive">
                       <Trash2 className="w-4 h-4" />
                     </button>
