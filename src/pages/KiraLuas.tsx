@@ -603,6 +603,24 @@ const KiraLuas = () => {
           <Button onClick={saveLot} className="w-full h-12 rounded-2xl gap-2 font-bold">
             <Save className="w-4 h-4" /> Simpan ke Kebun Saya
           </Button>
+          <Button variant="outline" className="w-full h-12 rounded-2xl gap-2 font-bold" onClick={() => {
+            const coords = mode === "map" ? points : mode === "walk" ? walkPoints : null;
+            exportLotPDF({
+              namaLot: namaLot || "Lot Tanah",
+              hektar: currentHektar,
+              ekar: currentEkar,
+              relong: localRelong,
+              relongLabel,
+              perimeter: currentPerimeter,
+              stateConfig,
+              selectedCrop,
+              isRainFed,
+              koordinat: coords,
+            });
+            toast.success("PDF berjaya dimuat turun!");
+          }}>
+            <FileDown className="w-4 h-4" /> Muat Turun PDF
+          </Button>
         </div>
       </div>
     );
