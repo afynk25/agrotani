@@ -166,9 +166,6 @@ const KiraLuas = () => {
   const localRelong = stateConfig ? calculateLocalRelong(currentEkar, stateConfig) : currentEkar;
   const relongLabel = stateConfig?.unitName || "Ekar (Acres)";
 
-  const cropAnalysis = analyzeCropNeeds(currentHektar, selectedCrop);
-  const machineryCost = estimateMachineryCost(currentHektar);
-  const zakatAmount = calculateZakat(cropAnalysis.estimatedYield, selectedCrop === "padi" ? 1200 : 800, isRainFed);
 
   // Auto-detect state from GPS
   useEffect(() => {
