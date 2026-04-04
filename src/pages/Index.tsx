@@ -130,9 +130,10 @@ const Index = () => {
           <QuickAction icon={ScanLine} label="Scan Penyakit" description={isPremium ? "Kesan penyakit via gambar" : "🔒 Premium"} path="/scan" variant="yellow" />
         </div>
 
-        {/* Marketplace */}
+        {/* Marketplace & Harga */}
         <h2 className="text-lg font-bold text-foreground mb-3">Servis & Marketplace</h2>
         <div className="flex flex-col gap-3 mb-6">
+          <QuickAction icon={TrendingUp} label="Harga Pasaran Live" description="Padi, Sawit, Baja & Racun" path="/harga" variant="yellow" />
           <QuickAction icon={Users} label="Cari Servis Sawah" description="Baja, racun, tuai & drone" path="/servis" variant="green" />
           <QuickAction icon={ClipboardList} label="Tempahan Saya" description="Semak status tempahan" path="/tempahan" variant="accent" />
           {isAgent ? (
