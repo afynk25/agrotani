@@ -1,9 +1,92 @@
-import { Sprout, ShoppingCart, TrendingUp, TrendingDown, DollarSign, Droplets, Tractor, ExternalLink, FileDown, Wheat, TreePine, BadgePercent } from "lucide-react";
+import { useState } from "react";
+import { Sprout, ShoppingCart, TrendingUp, TrendingDown, DollarSign, Tractor, ExternalLink, FileDown, Wheat, TreePine, BadgePercent, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { calculateSmartFarmPlan, calculateZakat, type SmartCropPlan, type StateUnitConfig, CROP_OPTIONS, calculateLocalRelong } from "@/lib/gps-units";
+import { calculateSmartFarmPlan, calculateZakat, type StateUnitConfig, CROP_OPTIONS } from "@/lib/gps-units";
 import { exportLotPDF } from "@/lib/pdf-export";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+
+// === ROI COMPARISON COMPONENT ===
+const RoiComparison = ({ ekar, isRainFed, selectedCrop }: { ekar: number; isRainFed: boolean; selectedCrop: string }) => {
+  const [showComparison, setShowComparison] = useState(false);
+  const allPlans = CROP_OPTIONS.map((c) => {
+    const p = calculateSmartFarmPlan(ekar, c.value);
+    return { ...p, value: c.value, label: c.label };
+  });
+  const sorted = [...allPlans].sort((a, b) => b.roi - a.roi);
+  const bestCrop = sorted[0];
+
+  if (!showComparison) {
+    return (
+      <Button variant="outline" className="w-full h-12 rounded-2xl gap-2 font-bold border-primary/30" onClick={() => setShowComparison(true)}>
+        <BarChart3 className="w-4 h-4" /> Bandingkan ROI Semua Tanaman
+      </Button>
+    );
+  }
+
+  return (
+    <div className="bg-card border-2 border-primary/20 rounded-2xl p-5">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <BarChart3 className="w-5 h-5 text-primary" />
+          <span className="font-bold text-foreground">📊 Perbandingan ROI ({ekar.toFixed(1)} Ekar)</span>
+        </div>
+        <button onClick={() => setShowComparison(false)} className="text-xs text-muted-foreground font-bold bg-muted px-2 py-1 rounded-full">Tutup</button>
+      </div>
+
+      {/* Best pick banner */}
+      <div className="bg-primary/10 border border-primary/30 rounded-xl p-3 mb-3">
+        <p className="text-xs text-muted-foreground">🏆 Tanaman Paling Untung</p>
+        <p className="text-base font-extrabold text-primary">{bestCrop.label} — ROI {bestCrop.roi}%</p>
+        <p className="text-[10px] text-muted-foreground">Untung bersih RM {bestCrop.netProfit.toLocaleString()} pada lot ini</p>
+      </div>
+
+      {/* Comparison table */}
+      <div className="space-y-2">
+        {sorted.map((p, i) => {
+          const isActive = p.value === selectedCrop;
+          return (
+            <div key={p.value} className={`rounded-xl p-3 border transition-all ${isActive ? "border-primary bg-primary/5" : "border-border bg-accent"}`}>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  {i === 0 && <span className="text-xs">🥇</span>}
+                  {i === 1 && <span className="text-xs">🥈</span>}
+                  {i === 2 && <span className="text-xs">🥉</span>}
+                  <span className="text-sm font-bold text-foreground">{p.label}</span>
+                  {isActive && <span className="text-[9px] bg-primary text-primary-foreground px-1.5 py-0.5 rounded-full font-bold">Dipilih</span>}
+                </div>
+                <span className={`text-sm font-extrabold ${p.roi >= 0 ? "text-primary" : "text-destructive"}`}>{p.roi}%</span>
+              </div>
+
+              {/* ROI bar */}
+              <div className="w-full h-2 bg-muted rounded-full overflow-hidden mb-2">
+                <div
+                  className={`h-full rounded-full transition-all ${p.roi >= 50 ? "bg-primary" : p.roi >= 0 ? "bg-yellow-500" : "bg-destructive"}`}
+                  style={{ width: `${Math.min(Math.max(p.roi, 0), 200) / 2}%` }}
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-[10px]">
+                <div>
+                  <p className="text-muted-foreground">Modal</p>
+                  <p className="font-bold text-foreground">RM {p.totalCapital.toLocaleString()}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Pendapatan</p>
+                  <p className="font-bold text-foreground">RM {p.totalRevenue.toLocaleString()}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Untung</p>
+                  <p className={`font-bold ${p.netProfit >= 0 ? "text-primary" : "text-destructive"}`}>RM {p.netProfit.toLocaleString()}</p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
 interface SmartFarmPlannerProps {
   hektar: number;
@@ -237,6 +320,9 @@ const SmartFarmPlanner = ({
           </div>
         </div>
       </div>
+
+      {/* === ROI COMPARISON === */}
+      <RoiComparison ekar={ekar} isRainFed={isRainFed} selectedCrop={selectedCrop} />
 
       {/* === SAVE / PRINT === */}
       <div className="flex gap-2">
