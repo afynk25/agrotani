@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import PageHeader from "@/components/PageHeader";
-import { MapPin, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers, Satellite, Sprout, Droplets, Footprints, Triangle, Circle, Square, Ruler, Navigation, Signal, Plus, MapPinned, FileDown } from "lucide-react";
+import { MapPin, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers, Satellite, Footprints, Triangle, Circle, Square, Ruler, Navigation, Signal, Plus, MapPinned, FileDown } from "lucide-react";
 import { exportLotPDF } from "@/lib/pdf-export";
+import SmartFarmPlanner from "@/components/SmartFarmPlanner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { detectStateFromCoords, calculateLocalRelong, analyzeCropNeeds, estimateMachineryCost, calculateZakat, CROP_OPTIONS, type StateUnitConfig } from "@/lib/gps-units";
+import { detectStateFromCoords, calculateLocalRelong, type StateUnitConfig } from "@/lib/gps-units";
 import "leaflet/dist/leaflet.css";
 
 const toRad = (d: number) => (d * Math.PI) / 180;
@@ -165,9 +166,6 @@ const KiraLuas = () => {
   const localRelong = stateConfig ? calculateLocalRelong(currentEkar, stateConfig) : currentEkar;
   const relongLabel = stateConfig?.unitName || "Ekar (Acres)";
 
-  const cropAnalysis = analyzeCropNeeds(currentHektar, selectedCrop);
-  const machineryCost = estimateMachineryCost(currentHektar);
-  const zakatAmount = calculateZakat(cropAnalysis.estimatedYield, selectedCrop === "padi" ? 1200 : 800, isRainFed);
 
   // Auto-detect state from GPS
   useEffect(() => {
@@ -885,78 +883,22 @@ const KiraLuas = () => {
       {/* ===== SUMMARY CARD ===== */}
       <SummaryCard />
 
-      {/* DETAIL TANAH & ANALISA KEPERLUAN */}
+      {/* SMART FARM PLANNER */}
       {showResult && currentHektar > 0 && (
-        <div className="bg-card border border-border rounded-2xl p-5 space-y-4 mt-4">
-          <div className="flex items-center gap-2">
-            <Sprout className="w-5 h-5 text-primary" />
-            <span className="font-bold text-foreground">Detail Tanah & Analisa</span>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Jenis Tanaman</label>
-            <div className="flex flex-wrap gap-2">
-              {CROP_OPTIONS.map((c) => (
-                <button key={c.value} onClick={() => setSelectedCrop(c.value)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${selectedCrop === c.value ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                  {c.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-accent rounded-xl p-3">
-              <p className="text-[10px] text-muted-foreground font-medium">🌱 Estimasi Benih</p>
-              <p className="text-lg font-extrabold text-foreground">{cropAnalysis.seedlings.toLocaleString()}</p>
-              <p className="text-[10px] text-muted-foreground">anak benih</p>
-            </div>
-            <div className="bg-accent rounded-xl p-3">
-              <p className="text-[10px] text-muted-foreground font-medium">🧪 Estimasi Baja</p>
-              <p className="text-lg font-extrabold text-foreground">{cropAnalysis.fertilizerBags}</p>
-              <p className="text-[10px] text-muted-foreground">beg (50kg)</p>
-            </div>
-            <div className="bg-accent rounded-xl p-3">
-              <p className="text-[10px] text-muted-foreground font-medium">📦 Anggaran Hasil</p>
-              <p className="text-lg font-extrabold text-primary">{cropAnalysis.estimatedYield} tan</p>
-            </div>
-            <div className="bg-accent rounded-xl p-3">
-              <p className="text-[10px] text-muted-foreground font-medium">💰 Anggaran Pendapatan</p>
-              <p className="text-lg font-extrabold text-foreground">RM {cropAnalysis.estimatedRevenue.toLocaleString()}</p>
-            </div>
-          </div>
-
-          <div className="border-t border-border pt-3 space-y-2">
-            <div className="flex items-center gap-2 mb-2">
-              <Droplets className="w-4 h-4 text-primary" />
-              <span className="text-sm font-bold text-foreground">Kos Operasi & Zakat</span>
-            </div>
-            <div className="flex gap-2 mb-2">
-              <button onClick={() => setIsRainFed(true)} className={`px-3 py-1 rounded-full text-xs font-bold ${isRainFed ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                🌧️ Hujan (10%)
-              </button>
-              <button onClick={() => setIsRainFed(false)} className={`px-3 py-1 rounded-full text-xs font-bold ${!isRainFed ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                💧 Saliran (5%)
-              </button>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Zakat Pertanian</span>
-              <span className="font-bold text-foreground">RM {zakatAmount.toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Kos Bajak (anggaran)</span>
-              <span className="font-bold text-foreground">RM {machineryCost.bajak.toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Kos Tuai (anggaran)</span>
-              <span className="font-bold text-foreground">RM {machineryCost.tuai.toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between text-sm pt-1 border-t border-border">
-              <span className="text-muted-foreground font-semibold">Jumlah Kos Jentera</span>
-              <span className="font-extrabold text-primary">RM {machineryCost.total.toLocaleString()}</span>
-            </div>
-          </div>
-        </div>
+        <SmartFarmPlanner
+          hektar={currentHektar}
+          ekar={currentEkar}
+          relong={localRelong}
+          relongLabel={relongLabel}
+          perimeter={currentPerimeter}
+          stateConfig={stateConfig}
+          selectedCrop={selectedCrop}
+          onCropChange={setSelectedCrop}
+          isRainFed={isRainFed}
+          onRainFedChange={setIsRainFed}
+          namaLot={namaLot}
+          koordinat={mode === "map" ? points : mode === "walk" ? walkPoints : null}
+        />
       )}
 
       {/* Saved lots (Kebun Saya) */}

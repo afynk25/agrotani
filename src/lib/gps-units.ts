@@ -69,21 +69,205 @@ export function calculateLocalRelong(ekar: number, config: StateUnitConfig): num
   return ekar * config.relongRatio;
 }
 
-// Crop analysis data
+// ==========================================
+// SMART FARM PLANNER — MADA/KADA Standards
+// ==========================================
+
+export interface SmartCropPlan {
+  crop: string;
+  cropLabel: string;
+  // Input needs
+  seedKg: number;
+  seedDescription: string;
+  fertilizerDetails: { name: string; bagsOrKg: number; unit: string }[];
+  pesticideLiters: number;
+  seedlings: number; // for sawit/buah
+  // Service costs
+  serviceCosts: { name: string; cost: number; emoji: string; bookable: boolean }[];
+  totalServiceCost: number;
+  // Yield & revenue
+  estimatedYieldTons: number;
+  revenueBreakdown: { label: string; amount: number }[];
+  totalRevenue: number;
+  // Summary
+  totalCapital: number;
+  netProfit: number;
+  roi: number; // percentage
+}
+
+// PADI standards (MADA/KADA guidelines)
+function calculatePadiPlan(acres: number): SmartCropPlan {
+  const seedKg = acres * 28; // 20kg per Relong Kedah ≈ 28kg per Acre
+  const fertBags = Math.ceil(acres * 4); // 4 bags per acre (3 applications: Urea, NPK, Zink)
+  const pesticide = acres * 2; // 2 liters per acre
+  
+  const bajak = Math.round(acres * 150);
+  const tuai = Math.round(acres * 200);
+  const drone = Math.round(acres * 25);
+  const potongRumput = Math.round(acres * 80);
+  
+  const totalService = bajak + tuai + drone + potongRumput;
+  const fertCost = fertBags * 95; // RM95 avg per bag
+  const seedCost = Math.round(seedKg * 3.5); // RM3.50/kg
+  const pesticideCost = Math.round(pesticide * 45); // RM45/liter
+  const totalCapital = totalService + fertCost + seedCost + pesticideCost;
+  
+  const yieldTons = acres * 2.5; // 2.5 ton per acre average
+  const harvestRevenue = Math.round(yieldTons * 1450); // RM1,450/ton
+  const subsidy = Math.round(yieldTons * 500); // RM500/ton subsidy
+  const totalRevenue = harvestRevenue + subsidy;
+  
+  return {
+    crop: "padi",
+    cropLabel: "Padi 🌾",
+    seedKg: Math.round(seedKg),
+    seedDescription: "28kg / Ekar (Standard MADA)",
+    fertilizerDetails: [
+      { name: "Urea (46-0-0)", bagsOrKg: Math.ceil(fertBags * 0.4), unit: "beg" },
+      { name: "NPK (15-15-15)", bagsOrKg: Math.ceil(fertBags * 0.4), unit: "beg" },
+      { name: "Zink Sulfat", bagsOrKg: Math.ceil(fertBags * 0.2), unit: "beg" },
+    ],
+    pesticideLiters: Math.round(pesticide),
+    seedlings: 0,
+    serviceCosts: [
+      { name: "Bajak (Plowing)", cost: bajak, emoji: "🚜", bookable: true },
+      { name: "Tuai (Harvesting)", cost: tuai, emoji: "🌾", bookable: true },
+      { name: "Semburan Dron", cost: drone, emoji: "🚁", bookable: true },
+      { name: "Potong Rumput", cost: potongRumput, emoji: "🌿", bookable: true },
+    ],
+    totalServiceCost: totalService,
+    estimatedYieldTons: parseFloat(yieldTons.toFixed(2)),
+    revenueBreakdown: [
+      { label: "Jualan Padi (RM1,450/tan)", amount: harvestRevenue },
+      { label: "Subsidi Kerajaan (RM500/tan)", amount: subsidy },
+    ],
+    totalRevenue,
+    totalCapital,
+    netProfit: totalRevenue - totalCapital,
+    roi: totalCapital > 0 ? Math.round(((totalRevenue - totalCapital) / totalCapital) * 100) : 0,
+  };
+}
+
+// SAWIT standards (triangular planting 9m x 9m)
+function calculateSawitPlan(acres: number): SmartCropPlan {
+  const trees = Math.round(acres * 55); // 55 trees per acre (9m x 9m triangle)
+  const fertKgPerTree = 8; // 8kg per tree per year
+  const totalFertKg = trees * fertKgPerTree;
+  const fertBags = Math.ceil(totalFertKg / 50); // 50kg per bag
+  const herbicide = acres * 2; // 2 liters per acre per round
+  
+  const upahKutip = Math.round(acres * 0.8 * 40); // 0.8 ton/acre/month × RM40/ton
+  const lori = Math.round(acres * 0.8 * 20); // RM20/ton transport
+  const potongRumput = Math.round(acres * 100);
+  const drone = Math.round(acres * 25);
+  
+  const totalService = upahKutip + lori + potongRumput + drone;
+  const fertCost = fertBags * 125; // RM125/bag NPK
+  const herbCost = Math.round(herbicide * 45);
+  const totalCapital = totalService + fertCost + herbCost;
+  
+  // Monthly yield: 0.8 ton/acre → annual: 9.6 ton/acre
+  const monthlyYield = acres * 0.8;
+  const annualYield = parseFloat((monthlyYield * 12).toFixed(2));
+  const ffbPrice = 850; // RM/ton MPOB average
+  const totalRevenue = Math.round(annualYield * ffbPrice);
+  
+  return {
+    crop: "sawit",
+    cropLabel: "Sawit 🌴",
+    seedKg: 0,
+    seedDescription: `${trees} anak pokok (jarak 9m × 9m segitiga)`,
+    fertilizerDetails: [
+      { name: "NPK Khas Sawit", bagsOrKg: fertBags, unit: "beg (50kg)" },
+      { name: "Racun Rumput", bagsOrKg: Math.round(herbicide), unit: "liter" },
+    ],
+    pesticideLiters: Math.round(herbicide),
+    seedlings: trees,
+    serviceCosts: [
+      { name: "Upah Kutip FFB", cost: upahKutip, emoji: "🧑‍🌾", bookable: true },
+      { name: "Lori (Transport)", cost: lori, emoji: "🚛", bookable: true },
+      { name: "Potong Rumput", cost: potongRumput, emoji: "🌿", bookable: true },
+      { name: "Semburan Dron", cost: drone, emoji: "🚁", bookable: true },
+    ],
+    totalServiceCost: totalService,
+    estimatedYieldTons: annualYield,
+    revenueBreakdown: [
+      { label: `Jualan FFB (RM${ffbPrice}/tan × ${annualYield} tan/tahun)`, amount: totalRevenue },
+    ],
+    totalRevenue,
+    totalCapital,
+    netProfit: totalRevenue - totalCapital,
+    roi: totalCapital > 0 ? Math.round(((totalRevenue - totalCapital) / totalCapital) * 100) : 0,
+  };
+}
+
+// Generic vegetable/fruit plan
+function calculateGenericPlan(acres: number, crop: string): SmartCropPlan {
+  const configs: Record<string, { label: string; seedPerAcre: number; fertBags: number; yieldTon: number; price: number }> = {
+    cili: { label: "Cili 🌶️", seedPerAcre: 8000, fertBags: 4, yieldTon: 6, price: 4000 },
+    jagung: { label: "Jagung 🌽", seedPerAcre: 24000, fertBags: 2, yieldTon: 3.2, price: 1500 },
+    sayur: { label: "Sayur-sayuran 🥬", seedPerAcre: 12000, fertBags: 3, yieldTon: 10, price: 2000 },
+  };
+  const c = configs[crop] || configs.sayur;
+  
+  const seedlings = Math.round(acres * c.seedPerAcre);
+  const fertBags = Math.ceil(acres * c.fertBags);
+  const pesticide = acres * 3;
+  
+  const bajak = Math.round(acres * 150);
+  const potongRumput = Math.round(acres * 80);
+  const drone = Math.round(acres * 25);
+  const totalService = bajak + potongRumput + drone;
+  
+  const fertCost = fertBags * 110;
+  const seedCost = Math.round(seedlings * 0.15);
+  const pesticideCost = Math.round(pesticide * 45);
+  const totalCapital = totalService + fertCost + seedCost + pesticideCost;
+  
+  const yieldTons = parseFloat((acres * c.yieldTon).toFixed(2));
+  const totalRevenue = Math.round(yieldTons * c.price);
+  
+  return {
+    crop,
+    cropLabel: c.label,
+    seedKg: 0,
+    seedDescription: `${seedlings.toLocaleString()} anak pokok`,
+    fertilizerDetails: [
+      { name: "NPK (15-15-15)", bagsOrKg: fertBags, unit: "beg" },
+      { name: "Racun Perosak", bagsOrKg: Math.round(pesticide), unit: "liter" },
+    ],
+    pesticideLiters: Math.round(pesticide),
+    seedlings,
+    serviceCosts: [
+      { name: "Bajak (Plowing)", cost: bajak, emoji: "🚜", bookable: true },
+      { name: "Potong Rumput", cost: potongRumput, emoji: "🌿", bookable: true },
+      { name: "Semburan Dron", cost: drone, emoji: "🚁", bookable: true },
+    ],
+    totalServiceCost: totalService,
+    estimatedYieldTons: yieldTons,
+    revenueBreakdown: [
+      { label: `Jualan (RM${c.price.toLocaleString()}/tan)`, amount: totalRevenue },
+    ],
+    totalRevenue,
+    totalCapital,
+    netProfit: totalRevenue - totalCapital,
+    roi: totalCapital > 0 ? Math.round(((totalRevenue - totalCapital) / totalCapital) * 100) : 0,
+  };
+}
+
+export function calculateSmartFarmPlan(acres: number, crop: string): SmartCropPlan {
+  if (crop === "padi") return calculatePadiPlan(acres);
+  if (crop === "sawit") return calculateSawitPlan(acres);
+  return calculateGenericPlan(acres, crop);
+}
+
+// Legacy functions (kept for backward compat)
 export interface CropAnalysis {
   seedlings: number;
   fertilizerBags: number;
-  estimatedYield: number; // tons
-  estimatedRevenue: number; // RM
+  estimatedYield: number;
+  estimatedRevenue: number;
 }
-
-const CROP_DATA: Record<string, { seedPerHa: number; fertBagsPerHa: number; yieldTonPerHa: number; pricePerTon: number }> = {
-  padi: { seedPerHa: 120, fertBagsPerHa: 6, yieldTonPerHa: 4.5, pricePerTon: 1200 },
-  sawit: { seedPerHa: 136, fertBagsPerHa: 8, yieldTonPerHa: 20, pricePerTon: 800 },
-  cili: { seedPerHa: 20000, fertBagsPerHa: 10, yieldTonPerHa: 15, pricePerTon: 4000 },
-  jagung: { seedPerHa: 60000, fertBagsPerHa: 5, yieldTonPerHa: 8, pricePerTon: 1500 },
-  sayur: { seedPerHa: 30000, fertBagsPerHa: 8, yieldTonPerHa: 25, pricePerTon: 2000 },
-};
 
 export const CROP_OPTIONS = [
   { value: "padi", label: "Padi 🌾" },
@@ -94,25 +278,24 @@ export const CROP_OPTIONS = [
 ];
 
 export function analyzeCropNeeds(hektar: number, cropType: string): CropAnalysis {
-  const data = CROP_DATA[cropType] || CROP_DATA.padi;
+  const plan = calculateSmartFarmPlan(hektar * 2.471, cropType);
   return {
-    seedlings: Math.round(data.seedPerHa * hektar),
-    fertilizerBags: Math.round(data.fertBagsPerHa * hektar),
-    estimatedYield: parseFloat((data.yieldTonPerHa * hektar).toFixed(2)),
-    estimatedRevenue: Math.round(data.yieldTonPerHa * hektar * data.pricePerTon),
+    seedlings: plan.seedlings || plan.seedKg,
+    fertilizerBags: plan.fertilizerDetails.reduce((s, f) => s + f.bagsOrKg, 0),
+    estimatedYield: plan.estimatedYieldTons,
+    estimatedRevenue: plan.totalRevenue,
   };
 }
 
-// Zakat calculation (5% if rain-fed, 10% if manual irrigation)
 export function calculateZakat(yieldTons: number, pricePerTon: number, isRainFed: boolean): number {
   const rate = isRainFed ? 0.10 : 0.05;
   return Math.round(yieldTons * pricePerTon * rate);
 }
 
-// Machinery cost estimation
 export function estimateMachineryCost(hektar: number): { bajak: number; tuai: number; total: number } {
-  const bajak = Math.round(hektar * 350); // RM350/ha average
-  const tuai = Math.round(hektar * 500); // RM500/ha average
+  const acres = hektar * 2.471;
+  const bajak = Math.round(acres * 150);
+  const tuai = Math.round(acres * 200);
   return { bajak, tuai, total: bajak + tuai };
 }
 
@@ -121,7 +304,7 @@ export interface CommodityPrice {
   name: string;
   price: number;
   unit: string;
-  change: number; // percentage
+  change: number;
 }
 
 export function getSamplePrices(): CommodityPrice[] {
@@ -130,6 +313,7 @@ export function getSamplePrices(): CommodityPrice[] {
     { name: "Padi Gred B", price: 1150, unit: "RM/tan", change: -0.5 },
     { name: "Beras ST15", price: 3.20, unit: "RM/kg", change: 1.8 },
     { name: "Sawit (CPO)", price: 4250, unit: "RM/tan", change: -1.2 },
+    { name: "FFB Sawit", price: 850, unit: "RM/tan", change: 1.5 },
     { name: "Baja Urea", price: 95, unit: "RM/beg", change: 0.0 },
     { name: "Baja NPK", price: 125, unit: "RM/beg", change: 3.5 },
     { name: "Racun Rumpai", price: 45, unit: "RM/liter", change: -0.8 },
