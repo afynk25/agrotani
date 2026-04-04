@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { detectStateFromCoords, calculateLocalRelong, CROP_OPTIONS, type StateUnitConfig } from "@/lib/gps-units";
+import { detectStateFromCoords, calculateLocalRelong, type StateUnitConfig } from "@/lib/gps-units";
 import "leaflet/dist/leaflet.css";
 
 const toRad = (d: number) => (d * Math.PI) / 180;
