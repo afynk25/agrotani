@@ -1,4 +1,5 @@
-import { Sprout, ShoppingCart, TrendingUp, TrendingDown, DollarSign, Droplets, Tractor, ExternalLink, FileDown, Wheat, TreePine, BadgePercent } from "lucide-react";
+import { useState } from "react";
+import { Sprout, ShoppingCart, TrendingUp, TrendingDown, DollarSign, Droplets, Tractor, ExternalLink, FileDown, Wheat, TreePine, BadgePercent, BarChart3, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { calculateSmartFarmPlan, calculateZakat, type SmartCropPlan, type StateUnitConfig, CROP_OPTIONS, calculateLocalRelong } from "@/lib/gps-units";
 import { exportLotPDF } from "@/lib/pdf-export";
