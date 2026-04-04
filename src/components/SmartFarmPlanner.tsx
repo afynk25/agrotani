@@ -239,6 +239,9 @@ const SmartFarmPlanner = ({
         </div>
       </div>
 
+      {/* === ROI COMPARISON === */}
+      <RoiComparison ekar={ekar} isRainFed={isRainFed} selectedCrop={selectedCrop} />
+
       {/* === SAVE / PRINT === */}
       <div className="flex gap-2">
         <Button variant="outline" className="flex-1 h-12 rounded-2xl gap-2 font-bold" onClick={() => {
