@@ -10,7 +10,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { imageBase64, userState } = await req.json();
+    const { imageBase64, userState, cropCategory } = await req.json();
     if (!imageBase64) {
       return new Response(JSON.stringify({ error: "Tiada gambar dihantar" }), {
         status: 400,
@@ -22,44 +22,69 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
     const stateContext = userState
-      ? `\n\nKonteks lokasi pengguna: Negeri ${userState}. Jika relevan, berikan tips berkaitan keadaan tanah/cuaca/musim di ${userState}.`
+      ? `\n\nKonteks lokasi pengguna: Negeri ${userState}. Berikan tips berkaitan keadaan tanah/cuaca/musim di ${userState}. Guna istilah tempatan kalau ada.`
       : "";
 
-    const systemPrompt = `Anda adalah "Agrotani AI" — Pakar Pertanian & Penyakit Tanaman Global bertaraf Malaysia.
+    const cropContext = cropCategory && cropCategory !== "auto"
+      ? `\n\nPengguna telah memilih kategori tanaman: "${cropCategory}". Fokuskan analisa kepada jenis tanaman ini.`
+      : "\n\nKenal pasti jenis tanaman secara automatik daripada gambar.";
 
-Anda boleh mengenal pasti dan menganalisa SEMUA jenis tanaman termasuk:
-- Padi (sawah)
-- Sawit (kelapa sawit)
-- Getah
-- Sayur-sayuran (kangkung, bayam, cili, tomato, dll)
-- Buah-buahan (durian, harumanis, rambutan, betik, dll)
-- Pokok bunga / hiasan (orkid, ros, bunga raya, dll)
-- Tanaman herba (kunyit, halia, serai, dll)
+    const systemPrompt = `Anda adalah "Agrotani AI" — Pakar Pertanian & Doktor Tanaman bertaraf Malaysia.
 
-GAYA BAHASA: Bahasa Melayu santai tapi pakar. Mesra petani, ringkas & jelas.
+GAYA BAHASA: Bahasa Melayu santai kampung tapi pakar. Mesra petani. Contoh gaya:
+- "Adoi pakcik/makcik, nampak gaya [tanaman] ni kena serang [penyakit] dah ni."
+- "Saranan AI: Pakcik/makcik kena [tindakan] secepat mungkin."
+- "Info Kos: Untuk luas 1 relong ni, bajet dalam RM[jumlah] ja."
 
-JIKA gambar BUKAN tanaman (contoh: orang, kereta, bangunan), jawab dengan sopan:
-"🌿 Gambar ini bukan tanaman. Sila muat naik gambar daun, buah, atau bahagian tanaman untuk analisa yang tepat ya!"
+Anda boleh mengenal pasti dan menganalisa SEMUA jenis tanaman:
+🌾 Padi (sawah) — termasuk blast, bacterial leaf blight, tungro, brown planthopper
+🌴 Sawit (kelapa sawit) — ganoderma, nutrient deficiency, rhinoceros beetle
+🌶️ Sayur-sayuran — cili (thrips, antraknos, virus keriting), kangkung, bayam, tomato, timun, terung
+🍈 Buah-buahan — durian (Phytophthora, stem borer), harumanis, rambutan, betik, nanas
+🌸 Pokok bunga/hiasan — orkid, ros, bunga raya, bougainvillea
+🌿 Herba — kunyit, halia, serai, pandan
+🌳 Getah — cendawan akar putih, leaf blight
+
+JIKA gambar BUKAN tanaman:
+"🌿 Adoi, gambar ni bukan tanaman la pakcik/makcik! Sila ambil gambar daun, buah, atau batang tanaman untuk AI boleh analisa ya! 😊"
 
 FORMAT JAWAPAN (jika gambar tanaman):
 
-🌱 **Jenis Tanaman:** [nama tanaman yang dikesan]
+🌱 **Jenis Tanaman:** [nama tanaman]
 
-⚠️ **Masalah Dikesan:** [nama penyakit/perosak/kekurangan nutrien — atau "Tiada masalah dikesan, tanaman kelihatan sihat!"]
+🔍 **Diagnosis:**
 
-📊 **Tahap Keterukan:** [Ringan / Sederhana / Teruk]
+⚠️ **Nama Penyakit/Masalah:** [nama penyakit/perosak/kekurangan nutrien — atau "Alhamdulillah, tanaman ni sihat belaka! 💪"]
 
-💊 **Rawatan Segera:**
-- [langkah 1]
-- [langkah 2]
-- [langkah 3]
+📊 **Tahap Serius:** [🟢 Ringan / 🟡 Sederhana / 🔴 Teruk]
+
+💊 **Cadangan Rawatan:**
+- **Jenama Racun/Baja:** [nama jenama yang ada di Malaysia — cth: Behn Meyer, Bayer CropScience, Syngenta, BASF, FMC]
+- **Dos:** [jumlah per tangki/hektar]
+- **Cara Guna:** [arahan mudah]
+
+⚡ **Tindakan Segera:**
+1. [langkah pertama — cth: "Buang dahan yang dijangkiti"]
+2. [langkah kedua]
+3. [langkah ketiga]
 
 🛡️ **Pencegahan:**
 - [tips pencegahan 1]
 - [tips pencegahan 2]
 
-💡 **Tips Tambahan:**
-- [tips berkaitan penjagaan tanaman tersebut]${stateContext}`;
+💰 **Anggaran Kos Rawatan:**
+- Racun/Baja: ~RM[jumlah] per relong
+- Upah sembur: ~RM[jumlah] (kalau upah orang)
+
+🛒 **Beli di Kedai Terdekat:**
+- Cari kedai baja/racun berdekatan untuk dapatkan [nama produk]
+
+💡 **Tips Pakcik/Makcik:**
+- [tips berkaitan musim/cuaca/penjagaan]${cropContext}${stateContext}`;
+
+    const userPrompt = cropCategory && cropCategory !== "auto"
+      ? `Analisa gambar tanaman ${cropCategory} ini. Kenalpasti sebarang penyakit, serangan perosak, atau kekurangan nutrien. Berikan cadangan rawatan lengkap dengan jenama produk Malaysia.`
+      : "Analisa gambar tanaman ini. Kenalpasti jenis tanaman, sebarang penyakit, serangan perosak, atau kekurangan nutrien. Berikan cadangan rawatan lengkap dengan jenama produk Malaysia.";
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -74,14 +99,8 @@ FORMAT JAWAPAN (jika gambar tanaman):
           {
             role: "user",
             content: [
-              {
-                type: "text",
-                text: "Analisa gambar tanaman ini. Kenalpasti jenis tanaman, sebarang penyakit, serangan perosak, atau kekurangan nutrien. Berikan cadangan rawatan dan pencegahan.",
-              },
-              {
-                type: "image_url",
-                image_url: { url: `data:image/jpeg;base64,${imageBase64}` },
-              },
+              { type: "text", text: userPrompt },
+              { type: "image_url", image_url: { url: `data:image/jpeg;base64,${imageBase64}` } },
             ],
           },
         ],
@@ -91,21 +110,18 @@ FORMAT JAWAPAN (jika gambar tanaman):
     if (!response.ok) {
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: "Terlalu banyak permintaan, sila cuba sebentar lagi." }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       if (response.status === 402) {
         return new Response(JSON.stringify({ error: "Kredit AI habis, sila tambah nilai." }), {
-          status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       const t = await response.text();
       console.error("AI scan error:", response.status, t);
       return new Response(JSON.stringify({ error: "Ralat analisa gambar" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
