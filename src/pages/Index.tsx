@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList, TrendingUp, TrendingDown, Minus, Shield } from "lucide-react";
+import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList, TrendingUp, TrendingDown, Minus, Shield, AlertTriangle, TreePine, Wrench } from "lucide-react";
 import QuickAction from "@/components/QuickAction";
 import StatCard from "@/components/StatCard";
 import WeatherWidget from "@/components/WeatherWidget";
@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { supabase } from "@/integrations/supabase/client";
 import { getSamplePrices } from "@/lib/gps-units";
+import { useNavigate } from "react-router-dom";
 
 const PriceTicker = () => {
   const prices = getSamplePrices();
@@ -42,10 +43,12 @@ const PriceTicker = () => {
 const Index = () => {
   const { user } = useAuth();
   const { isPremium, startCheckout } = useSubscription();
+  const navigate = useNavigate();
   const [stats, setStats] = useState({ keluasan: 0, hasil: 0, pendapatan: 0, kos: 0 });
   const [nama, setNama] = useState("");
   const [isAgent, setIsAgent] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+
   useEffect(() => {
     if (!user) return;
     const load = async () => {
@@ -104,6 +107,15 @@ const Index = () => {
           </button>
         )}
 
+        {/* SOS Button */}
+        <button onClick={() => navigate("/servis")} className="w-full bg-destructive text-destructive-foreground rounded-2xl p-3 flex items-center gap-3 mb-4 hover:opacity-90 active:scale-[0.98] transition-all">
+          <AlertTriangle className="w-6 h-6 shrink-0" />
+          <div className="flex-1 text-left">
+            <p className="font-bold text-sm">🆘 SOS Bengkel</p>
+            <p className="text-[10px] opacity-80">Jentera rosak? Cari bengkel terdekat segera</p>
+          </div>
+        </button>
+
         {/* Weather */}
         <div className="mb-5"><WeatherWidget /></div>
 
@@ -121,20 +133,22 @@ const Index = () => {
         {/* Quick Actions */}
         <h2 className="text-lg font-bold text-foreground mb-3">Kalkulator & Alat</h2>
         <div className="flex flex-col gap-3 mb-6">
-          <QuickAction icon={MapPin} label="Kira Luas Tanah" description="Ukur keluasan sawah" path="/tanah" variant="green" />
-          <QuickAction icon={Calculator} label="Kira Hasil Padi" description="Anggar hasil & pendapatan" path="/kira-hasil" variant="yellow" />
+          <QuickAction icon={MapPin} label="Ukur Tanah" description="Ukur keluasan sawah/kebun" path="/tanah" variant="green" />
+          <QuickAction icon={ScanLine} label="Doktor Tanaman AI" description={isPremium ? "Diagnos penyakit via gambar" : "🔒 Premium"} path="/scan" variant="yellow" />
+          <QuickAction icon={Calculator} label="Kira Hasil & Modal" description="Anggar hasil & pendapatan" path="/kira-hasil" variant="accent" />
           <QuickAction icon={Wallet} label="Kira Kos & Baja" description="Catat perbelanjaan" path="/kira-kos" variant="accent" />
           <QuickAction icon={Wheat} label="Kira Zakat" description="Kira zakat pertanian" path="/kira-zakat" variant="accent" />
           <QuickAction icon={Sprout} label="Kitaran Tanaman" description={isPremium ? "Jejak fasa tanaman" : "🔒 Premium"} path="/kitaran" variant="green" />
           <QuickAction icon={Bot} label="AI Advisor" description={isPremium ? "Tanya pakar AI" : "🔒 Premium"} path="/ai-advisor" variant="green" />
-          <QuickAction icon={ScanLine} label="Scan Penyakit" description={isPremium ? "Kesan penyakit via gambar" : "🔒 Premium"} path="/scan" variant="yellow" />
         </div>
 
         {/* Marketplace & Harga */}
         <h2 className="text-lg font-bold text-foreground mb-3">Servis & Marketplace</h2>
         <div className="flex flex-col gap-3 mb-6">
           <QuickAction icon={TrendingUp} label="Harga Pasaran Live" description="Padi, Sawit, Baja & Racun" path="/harga" variant="yellow" />
-          <QuickAction icon={Users} label="Cari Servis Sawah" description="Baja, racun, tuai & drone" path="/servis" variant="green" />
+          <QuickAction icon={Users} label="Servis Sawah" description="Baja, racun, tuai & drone" path="/servis" variant="green" />
+          <QuickAction icon={TreePine} label="Nurseri & Benih" description="Anak pokok, benih & bunga" path="/servis" variant="green" />
+          <QuickAction icon={Wrench} label="Bengkel & Spareparts" description="Repair jentera & drone" path="/servis" variant="accent" />
           <QuickAction icon={ClipboardList} label="Tempahan Saya" description="Semak status tempahan" path="/tempahan" variant="accent" />
           {isAgent ? (
             <QuickAction icon={Briefcase} label="Dashboard Agent" description="Urus job & pendapatan" path="/dashboard-agent" variant="yellow" />
