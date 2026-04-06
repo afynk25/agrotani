@@ -138,8 +138,8 @@ const Index = () => {
           <QuickAction icon={Calculator} label="Kira Hasil & Modal" description="Anggar hasil & pendapatan" path="/kira-hasil" variant="accent" />
           <QuickAction icon={Wallet} label="Kira Kos & Baja" description="Catat perbelanjaan" path="/kira-kos" variant="accent" />
           <QuickAction icon={Wheat} label="Kira Zakat" description="Kira zakat pertanian" path="/kira-zakat" variant="accent" />
-          <QuickAction icon={Sprout} label="Kitaran Tanaman" description={isPremium ? "Jejak fasa tanaman" : "🔒 Premium"} path="/kitaran" variant="green" />
-          <QuickAction icon={Bot} label="AI Advisor" description={isPremium ? "Tanya pakar AI" : "🔒 Premium"} path="/ai-advisor" variant="green" />
+          <QuickAction icon={Sprout} label="Kitaran Tanaman" description="Jejak fasa tanaman" path="/kitaran" variant="green" />
+          <QuickAction icon={Bot} label="AI Advisor" description={isPremium ? "Tanya pakar AI (Unlimited)" : `Tanya pakar AI (${FREE_DAILY_LIMIT} soalan/hari)`} path="/ai-advisor" variant="green" />
         </div>
 
         {/* Marketplace & Harga */}
