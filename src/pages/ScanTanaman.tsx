@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from "react";
 import PageHeader from "@/components/PageHeader";
-import PremiumGate from "@/components/PremiumGate";
-import { Camera, Upload, Loader2, Leaf, ChevronDown } from "lucide-react";
+import { Camera, Upload, Loader2, Leaf, ChevronDown, Lock, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSubscription } from "@/contexts/SubscriptionContext";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import { detectStateFromCoords } from "@/lib/gps-units";
@@ -21,8 +21,9 @@ const CROP_CATEGORIES = [
   { value: "Herba", label: "🌿 Herba", desc: "Kunyit, halia, serai" },
 ];
 
-const ScanContent = () => {
+const ScanTanaman = () => {
   const { user } = useAuth();
+  const { isPremium, startCheckout } = useSubscription();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -72,6 +73,31 @@ const ScanContent = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Split result into diagnosis (free) and treatment (pro)
+  const splitResult = (text: string) => {
+    const lines = text.split("\n");
+    const treatmentKeywords = ["cadangan rawatan", "rawatan", "tindakan segera", "produk disyorkan", "recommended", "kos anggaran", "langkah"];
+    let diagnosisLines: string[] = [];
+    let treatmentLines: string[] = [];
+    let inTreatment = false;
+
+    for (const line of lines) {
+      const lower = line.toLowerCase();
+      if (!inTreatment && treatmentKeywords.some(k => lower.includes(k))) {
+        inTreatment = true;
+      }
+      if (inTreatment) {
+        treatmentLines.push(line);
+      } else {
+        diagnosisLines.push(line);
+      }
+    }
+    return {
+      diagnosis: diagnosisLines.join("\n") || text,
+      treatment: treatmentLines.join("\n"),
+    };
   };
 
   const selectedCrop = CROP_CATEGORIES.find(c => c.value === cropCategory)!;
@@ -129,6 +155,11 @@ const ScanContent = () => {
           <p className="text-sm text-muted-foreground mb-4 max-w-xs text-center">
             Ambil gambar mana-mana tanaman — padi, sawit, cili, durian, orkid. AI akan diagnos penyakit & beri rawatan lengkap.
           </p>
+          {!isPremium && (
+            <div className="bg-accent rounded-xl px-3 py-1.5 mb-4 text-xs text-accent-foreground font-medium">
+              🆓 Percuma: Diagnosis sahaja • Pro: Rawatan penuh
+            </div>
+          )}
           {userState && (
             <div className="bg-accent rounded-xl px-3 py-1.5 mb-4 text-xs text-accent-foreground font-medium">
               📍 Lokasi: {userState}
@@ -167,34 +198,56 @@ const ScanContent = () => {
               {loading ? "Menganalisa..." : "Diagnos Sekarang"}
             </Button>
           )}
-          {result && (
-            <div className="bg-accent rounded-2xl p-5">
-              <h3 className="font-bold text-accent-foreground mb-3">🩺 Keputusan Doktor Tanaman AI</h3>
-              <div className="prose prose-sm max-w-none text-foreground">
-                <ReactMarkdown>{result}</ReactMarkdown>
+          {result && (() => {
+            const { diagnosis, treatment } = splitResult(result);
+            return (
+              <div className="bg-accent rounded-2xl p-5">
+                <h3 className="font-bold text-accent-foreground mb-3">🩺 Keputusan Doktor Tanaman AI</h3>
+                {/* Diagnosis - always visible */}
+                <div className="prose prose-sm max-w-none text-foreground">
+                  <ReactMarkdown>{diagnosis}</ReactMarkdown>
+                </div>
+
+                {/* Treatment - blurred for free users */}
+                {treatment && (
+                  <div className="relative mt-4">
+                    {!isPremium && (
+                      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/60 backdrop-blur-md rounded-xl">
+                        <Lock className="w-8 h-8 text-muted-foreground mb-2" />
+                        <p className="text-sm font-bold text-foreground mb-1">Rawatan & Produk Dikunci</p>
+                        <p className="text-xs text-muted-foreground mb-3 text-center px-4">
+                          Naik taraf Pro untuk lihat pelan rawatan penuh & produk yang disyorkan
+                        </p>
+                        <Button onClick={startCheckout} size="sm" className="h-10 rounded-xl font-bold gap-2 gradient-gold text-foreground border-0">
+                          <Crown className="w-4 h-4" /> Unlock Pro — RM10
+                        </Button>
+                      </div>
+                    )}
+                    <div className={!isPremium ? "select-none" : ""}>
+                      <div className="prose prose-sm max-w-none text-foreground">
+                        <ReactMarkdown>{treatment}</ReactMarkdown>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2 mt-4">
+                  <Button variant="outline" onClick={() => { setImagePreview(null); setResult(null); }} className="flex-1 h-12 rounded-2xl">
+                    Scan Lagi
+                  </Button>
+                  <Button variant="outline" onClick={() => {
+                    window.location.href = "/servis";
+                  }} className="flex-1 h-12 rounded-2xl text-primary">
+                    🛒 Cari Kedai
+                  </Button>
+                </div>
               </div>
-              <div className="flex gap-2 mt-4">
-                <Button variant="outline" onClick={() => { setImagePreview(null); setResult(null); }} className="flex-1 h-12 rounded-2xl">
-                  Scan Lagi
-                </Button>
-                <Button variant="outline" onClick={() => {
-                  window.location.href = "/servis";
-                }} className="flex-1 h-12 rounded-2xl text-primary">
-                  🛒 Cari Kedai
-                </Button>
-              </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       )}
     </div>
   );
 };
-
-const ScanTanaman = () => (
-  <PremiumGate feature="Doktor Tanaman AI">
-    <ScanContent />
-  </PremiumGate>
-);
 
 export default ScanTanaman;

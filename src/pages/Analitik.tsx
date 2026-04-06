@@ -3,16 +3,15 @@ import PageHeader from "@/components/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/contexts/SubscriptionContext";
-import PremiumGate from "@/components/PremiumGate";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
-import { TrendingUp, TrendingDown, Minus, Loader2, Brain, Satellite, AlertTriangle } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { TrendingUp, TrendingDown, Minus, Loader2, Brain, Satellite, Lock, Crown, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const COLORS = ["hsl(var(--primary))", "hsl(var(--farm-yellow))", "hsl(var(--destructive))", "hsl(var(--accent))"];
 
 const Analitik = () => {
   const { user } = useAuth();
-  const { isPremium } = useSubscription();
+  const { isPremium, startCheckout } = useSubscription();
   const [hasilData, setHasilData] = useState<any[]>([]);
   const [kosData, setKosData] = useState<any[]>([]);
   const [ndviData, setNdviData] = useState<any[]>([]);
@@ -91,8 +90,7 @@ Beri insight dan cadangan praktikal.`;
   }, {});
   const pieData = Object.entries(kosByJenis).map(([name, value]) => ({ name, value }));
 
-  // NDVI chart data
-  const ndviChart = ndviData.map((n, i) => ({
+  const ndviChart = ndviData.map((n) => ({
     name: `Z${n.zone_index + 1}`,
     ndvi: Number(n.ndvi_value),
   }));
@@ -104,7 +102,7 @@ Beri insight dan cadangan praktikal.`;
     <div className="min-h-screen pb-20 px-5 pt-6 max-w-lg mx-auto">
       <PageHeader title="Smart Analitik" subtitle="Prestasi pertanian & AI insight" showBack={false} />
 
-      {/* Summary cards */}
+      {/* Summary cards - always visible */}
       <div className="grid grid-cols-2 gap-3 mb-5">
         <div className="bg-card rounded-2xl p-4 border border-border">
           <p className="text-xs text-muted-foreground font-medium">Jumlah Pendapatan</p>
@@ -116,7 +114,7 @@ Beri insight dan cadangan praktikal.`;
         </div>
       </div>
 
-      {/* Profit card */}
+      {/* Profit card - show estimated yield for free */}
       <div className="bg-card rounded-2xl p-5 border border-border mb-5">
         <div className="flex items-center justify-between">
           <div>
@@ -130,6 +128,32 @@ Beri insight dan cadangan praktikal.`;
           </div>
         </div>
         <p className="text-xs text-muted-foreground mt-2">Margin: {margin.toFixed(1)}%</p>
+      </div>
+
+      {/* PDF Export - Pro only */}
+      <div className="relative mb-5">
+        {!isPremium && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/70 backdrop-blur-sm rounded-2xl">
+            <Lock className="w-6 h-6 text-muted-foreground mb-2" />
+            <p className="text-sm font-bold text-foreground mb-1">Laporan Kewangan PDF</p>
+            <p className="text-xs text-muted-foreground mb-3 text-center px-4">Muat turun laporan penuh dengan Pro</p>
+            <Button onClick={startCheckout} size="sm" className="h-10 rounded-xl font-bold gap-2 gradient-gold text-foreground border-0">
+              <Crown className="w-4 h-4" /> Unlock Pro — RM10
+            </Button>
+          </div>
+        )}
+        <div className={`bg-card rounded-2xl p-4 border border-border ${!isPremium ? "pointer-events-none" : ""}`}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-primary" />
+              <p className="text-sm font-bold text-foreground">Laporan Kewangan PDF</p>
+            </div>
+            <Button size="sm" className="h-8 rounded-xl text-xs" disabled={!isPremium}>
+              Muat Turun
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">Eksport ringkasan pendapatan, kos & untung dalam PDF berjenama.</p>
+        </div>
       </div>
 
       {/* NDVI Summary */}
@@ -168,15 +192,25 @@ Beri insight dan cadangan praktikal.`;
         </div>
       )}
 
-      {/* AI Insight */}
-      <PremiumGate feature="AI Smart Insight">
-        <div className="bg-card rounded-2xl p-4 border border-border mb-5">
+      {/* AI Insight - Pro only */}
+      <div className="relative mb-5">
+        {!isPremium && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/70 backdrop-blur-sm rounded-2xl">
+            <Lock className="w-6 h-6 text-muted-foreground mb-2" />
+            <p className="text-sm font-bold text-foreground mb-1">AI Smart Insight</p>
+            <p className="text-xs text-muted-foreground mb-3">Analisa AI mendalam untuk pengguna Pro</p>
+            <Button onClick={startCheckout} size="sm" className="h-10 rounded-xl font-bold gap-2 gradient-gold text-foreground border-0">
+              <Crown className="w-4 h-4" /> Unlock Pro — RM10
+            </Button>
+          </div>
+        )}
+        <div className={`bg-card rounded-2xl p-4 border border-border ${!isPremium ? "pointer-events-none" : ""}`}>
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <Brain className="w-4 h-4 text-primary" />
               <p className="text-sm font-bold text-foreground">AI Insight</p>
             </div>
-            <Button size="sm" onClick={getAiInsight} disabled={loadingAi} className="h-8 rounded-xl text-xs">
+            <Button size="sm" onClick={getAiInsight} disabled={loadingAi || !isPremium} className="h-8 rounded-xl text-xs">
               {loadingAi ? <Loader2 className="w-3 h-3 animate-spin" /> : "Jana Insight"}
             </Button>
           </div>
@@ -186,9 +220,9 @@ Beri insight dan cadangan praktikal.`;
             <p className="text-xs text-muted-foreground">Tekan "Jana Insight" untuk analisa AI berdasarkan data anda.</p>
           )}
         </div>
-      </PremiumGate>
+      </div>
 
-      {/* Hasil chart */}
+      {/* Charts - always visible */}
       {hasilChart.length > 0 && (
         <div className="bg-card rounded-2xl p-4 border border-border mb-5">
           <p className="text-sm font-bold text-foreground mb-3">📊 Trend Hasil (kg)</p>
@@ -204,7 +238,6 @@ Beri insight dan cadangan praktikal.`;
         </div>
       )}
 
-      {/* Kos pie chart */}
       {pieData.length > 0 && (
         <div className="bg-card rounded-2xl p-4 border border-border mb-5">
           <p className="text-sm font-bold text-foreground mb-3">📊 Pecahan Kos</p>
@@ -223,6 +256,17 @@ Beri insight dan cadangan praktikal.`;
         <div className="text-center py-12">
           <p className="text-sm text-muted-foreground">Belum ada data. Gunakan kalkulator untuk mula merekod.</p>
         </div>
+      )}
+
+      {/* Bottom upsell for free users */}
+      {!isPremium && (
+        <button onClick={startCheckout} className="w-full gradient-gold rounded-2xl p-4 flex items-center gap-3 text-left hover:scale-[1.01] active:scale-[0.99] transition-transform mt-4">
+          <Crown className="w-8 h-8 text-foreground shrink-0" />
+          <div>
+            <p className="font-bold text-sm text-foreground">Upgrade ke Pro & Mula Jana!</p>
+            <p className="text-xs text-foreground/70">AI penuh, Laporan PDF, NDVI, GPS Map — RM10 / 30 hari</p>
+          </div>
+        </button>
       )}
     </div>
   );

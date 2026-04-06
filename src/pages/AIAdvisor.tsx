@@ -1,29 +1,34 @@
 import { useState, useRef, useEffect } from "react";
 import PageHeader from "@/components/PageHeader";
-import PremiumGate from "@/components/PremiumGate";
-import { Bot, Send, Trash2 } from "lucide-react";
+import { Bot, Send, Trash2, Crown, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSubscription } from "@/contexts/SubscriptionContext";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
+const FREE_DAILY_LIMIT = 5;
 
-const AIChatContent = () => {
+const AIAdvisor = () => {
   const { user } = useAuth();
+  const { isPremium, startCheckout } = useSubscription();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [context, setContext] = useState<any>(null);
+  const [todayCount, setTodayCount] = useState(0);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const isLimitReached = !isPremium && todayCount >= FREE_DAILY_LIMIT;
 
   useEffect(() => {
     if (!user) return;
-    // Load chat history + user context
     const load = async () => {
       const [chatRes, tanahRes, hasilRes, kosRes, profileRes] = await Promise.all([
         supabase.from("chat_history").select("role, content").eq("user_id", user.id).order("created_at", { ascending: true }),
@@ -41,9 +46,21 @@ const AIChatContent = () => {
         negeri: profileRes.data?.negeri || "",
         jenisTanaman: profileRes.data?.jenis_tanaman || "",
       });
+
+      // Count today's messages for free limit
+      if (!isPremium) {
+        const today = new Date().toISOString().split("T")[0];
+        const { count } = await supabase
+          .from("chat_history")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id)
+          .eq("role", "user")
+          .gte("created_at", today + "T00:00:00Z");
+        setTodayCount(count || 0);
+      }
     };
     load();
-  }, [user]);
+  }, [user, isPremium]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -51,10 +68,18 @@ const AIChatContent = () => {
 
   const send = async () => {
     if (!input.trim() || isLoading || !user) return;
+
+    // Check free limit
+    if (!isPremium && todayCount >= FREE_DAILY_LIMIT) {
+      setShowUpgradeModal(true);
+      return;
+    }
+
     const userMsg: Msg = { role: "user", content: input.trim() };
     setInput("");
     setMessages((prev) => [...prev, userMsg]);
     setIsLoading(true);
+    setTodayCount((c) => c + 1);
 
     await supabase.from("chat_history").insert({ user_id: user.id, role: "user", content: userMsg.content });
 
@@ -133,7 +158,7 @@ const AIChatContent = () => {
     <div className="flex flex-col h-screen pb-16">
       <div className="px-5 pt-6">
         <div className="flex items-center justify-between max-w-lg mx-auto">
-          <PageHeader title="AI Advisor Pro" subtitle="Pakar pertanian AI dengan konteks anda" />
+          <PageHeader title="AI Advisor" subtitle="Pakar pertanian AI dengan konteks anda" />
           {messages.length > 0 && (
             <button onClick={clearHistory} className="text-muted-foreground hover:text-destructive">
               <Trash2 className="w-5 h-5" />
@@ -142,6 +167,22 @@ const AIChatContent = () => {
         </div>
       </div>
 
+      {/* Free user daily counter */}
+      {!isPremium && (
+        <div className="px-5 pb-2">
+          <div className="max-w-lg mx-auto flex items-center justify-between bg-accent rounded-xl px-3 py-2">
+            <span className="text-xs text-accent-foreground font-medium">
+              Soalan hari ini: {todayCount}/{FREE_DAILY_LIMIT}
+            </span>
+            {todayCount >= FREE_DAILY_LIMIT - 1 && (
+              <button onClick={startCheckout} className="text-xs font-bold text-primary flex items-center gap-1">
+                <Crown className="w-3 h-3" /> Unlimited
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-5">
         <div className="max-w-lg mx-auto space-y-3 pb-4">
           {messages.length === 0 && (
@@ -149,9 +190,10 @@ const AIChatContent = () => {
               <div className="w-16 h-16 rounded-2xl gradient-hero flex items-center justify-center mb-4">
                 <Bot className="w-8 h-8 text-primary-foreground" />
               </div>
-              <p className="text-sm font-bold text-foreground mb-2">AI Advisor Pro</p>
+              <p className="text-sm font-bold text-foreground mb-2">AI Advisor</p>
               <p className="text-xs text-muted-foreground max-w-xs">
                 AI menggabungkan data tanah, hasil, kos dan cuaca anda untuk cadangan paling tepat.
+                {!isPremium && ` (${FREE_DAILY_LIMIT - todayCount} soalan percuma lagi hari ini)`}
               </p>
               <div className="flex flex-wrap gap-2 mt-4 justify-center">
                 {["Cadangan baja bulan ini?", "Anggar hasil musim depan", "Kos terlalu tinggi, apa solusi?"].map((q) => (
@@ -187,22 +229,44 @@ const AIChatContent = () => {
         </div>
       </div>
 
+      {/* Upgrade Modal */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-5" onClick={() => setShowUpgradeModal(false)}>
+          <div className="bg-card rounded-3xl p-6 max-w-sm w-full text-center" onClick={(e) => e.stopPropagation()}>
+            <div className="w-16 h-16 rounded-2xl gradient-gold flex items-center justify-center mx-auto mb-4">
+              <Lock className="w-8 h-8 text-foreground" />
+            </div>
+            <h3 className="text-lg font-extrabold text-foreground mb-2">Had Harian Tercapai! 🙏</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Pakcik/Makcik, hari ni dah guna {FREE_DAILY_LIMIT} soalan percuma. Naik taraf ke Pro untuk soalan unlimited, scan tanaman, dan banyak lagi!
+            </p>
+            <Button onClick={() => { setShowUpgradeModal(false); startCheckout(); }} className="w-full h-14 rounded-2xl font-bold gap-2 gradient-gold text-foreground border-0 mb-3">
+              <Crown className="w-5 h-5" /> Naik Taraf Pro — RM10
+            </Button>
+            <button onClick={() => setShowUpgradeModal(false)} className="text-sm text-muted-foreground">
+              Esok cuba lagi
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="px-5 py-3 border-t border-border bg-background">
         <div className="max-w-lg mx-auto flex gap-2">
-          <Input placeholder="Tanya soalan pertanian..." value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} className="h-12 rounded-2xl flex-1" disabled={isLoading} />
-          <Button onClick={send} disabled={isLoading || !input.trim()} className="h-12 w-12 rounded-2xl p-0 shrink-0">
-            <Send className="w-5 h-5" />
+          <Input
+            placeholder={isLimitReached ? "Had harian tercapai — Naik taraf Pro" : "Tanya soalan pertanian..."}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && send()}
+            className="h-12 rounded-2xl flex-1"
+            disabled={isLoading || isLimitReached}
+          />
+          <Button onClick={isLimitReached ? () => setShowUpgradeModal(true) : send} disabled={isLoading || (!isLimitReached && !input.trim())} className={`h-12 w-12 rounded-2xl p-0 shrink-0 ${isLimitReached ? "gradient-gold border-0" : ""}`}>
+            {isLimitReached ? <Crown className="w-5 h-5" /> : <Send className="w-5 h-5" />}
           </Button>
         </div>
       </div>
     </div>
   );
 };
-
-const AIAdvisor = () => (
-  <PremiumGate feature="AI Advisor Pro">
-    <AIChatContent />
-  </PremiumGate>
-);
 
 export default AIAdvisor;

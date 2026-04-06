@@ -134,7 +134,7 @@ const Index = () => {
         <h2 className="text-lg font-bold text-foreground mb-3">Kalkulator & Alat</h2>
         <div className="flex flex-col gap-3 mb-6">
           <QuickAction icon={MapPin} label="Ukur Tanah" description="Ukur keluasan sawah/kebun" path="/tanah" variant="green" />
-          <QuickAction icon={ScanLine} label="Doktor Tanaman AI" description={isPremium ? "Diagnos penyakit via gambar" : "🔒 Premium"} path="/scan" variant="yellow" />
+          <QuickAction icon={ScanLine} label="Doktor Tanaman AI" description="Diagnos penyakit via gambar" path="/scan" variant="yellow" />
           <QuickAction icon={Calculator} label="Kira Hasil & Modal" description="Anggar hasil & pendapatan" path="/kira-hasil" variant="accent" />
           <QuickAction icon={Wallet} label="Kira Kos & Baja" description="Catat perbelanjaan" path="/kira-kos" variant="accent" />
           <QuickAction icon={Wheat} label="Kira Zakat" description="Kira zakat pertanian" path="/kira-zakat" variant="accent" />
