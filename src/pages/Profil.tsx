@@ -148,8 +148,17 @@ const Profil = () => {
         </Button>
       </div>
 
-      {/* Subscription */}
+      {/* Upsell & Subscription */}
       <div className="mt-6 space-y-3">
+        {!isPremium && (
+          <button onClick={startCheckout} className="w-full bg-gradient-to-r from-primary to-primary/80 rounded-2xl p-4 flex items-center gap-3 text-left hover:scale-[1.01] active:scale-[0.99] transition-transform">
+            <Crown className="w-8 h-8 text-primary-foreground shrink-0" />
+            <div>
+              <p className="font-bold text-sm text-primary-foreground">Upgrade ke Pro & Mula Jana! 🚀</p>
+              <p className="text-xs text-primary-foreground/80">AI unlimited, scan tanaman, laporan PDF, affiliate — RM10 / 30 hari</p>
+            </div>
+          </button>
+        )}
         {isPremium && daysLeft !== null && (
           <div className={`rounded-2xl p-4 border ${daysLeft <= 7 ? "bg-destructive/10 border-destructive/30" : "bg-primary/10 border-primary/30"}`}>
             <div className="flex items-center gap-3">
