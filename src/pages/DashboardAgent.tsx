@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { Loader2, CheckCircle, Clock, XCircle, Star as StarIcon, DollarSign, Package, TrendingUp, Wallet } from "lucide-react";
+import { Loader2, CheckCircle, Clock, XCircle, Star as StarIcon, DollarSign, Package, TrendingUp, Wallet, ArrowRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const STATUS_MAP: Record<string, { label: string; color: string; icon: any }> = {
   pending: { label: "Menunggu", color: "bg-farm-yellow/20 text-secondary-foreground", icon: Clock },
