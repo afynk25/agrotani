@@ -23,6 +23,8 @@ import TempahanSaya from "./pages/TempahanSaya";
 import Affiliate from "./pages/Affiliate";
 import AdminDashboard from "./pages/AdminDashboard";
 import HargaPasaran from "./pages/HargaPasaran";
+import WalletPage from "./pages/WalletPage";
+import VendorAgreement from "./pages/VendorAgreement";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -71,6 +73,8 @@ const AppRoutes = () => {
         <Route path="/tempahan" element={<ProtectedRoute><TempahanSaya /></ProtectedRoute>} />
         <Route path="/affiliate" element={<ProtectedRoute><Affiliate /></ProtectedRoute>} />
         <Route path="/harga" element={<ProtectedRoute><HargaPasaran /></ProtectedRoute>} />
+        <Route path="/wallet" element={<ProtectedRoute><WalletPage /></ProtectedRoute>} />
+        <Route path="/vendor-agreement" element={<ProtectedRoute><VendorAgreement /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>

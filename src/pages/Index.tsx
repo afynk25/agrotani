@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList, TrendingUp, TrendingDown, Minus, Shield, AlertTriangle, TreePine, Wrench } from "lucide-react";
+import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList, TrendingUp, TrendingDown, Minus, Shield, AlertTriangle, TreePine, Wrench, Landmark } from "lucide-react";
 import QuickAction from "@/components/QuickAction";
 import StatCard from "@/components/StatCard";
 import WeatherWidget from "@/components/WeatherWidget";
@@ -146,6 +146,7 @@ const Index = () => {
         <h2 className="text-lg font-bold text-foreground mb-3">Servis & Marketplace</h2>
         <div className="flex flex-col gap-3 mb-6">
           <QuickAction icon={TrendingUp} label="Harga Pasaran Live" description="Padi, Sawit, Baja & Racun" path="/harga" variant="yellow" />
+          <QuickAction icon={Landmark} label="Wallet AgroSpace" description="Baki, transaksi & pengeluaran" path="/wallet" variant="green" />
           <QuickAction icon={Users} label="Servis Sawah" description="Baja, racun, tuai & drone" path="/servis" variant="green" />
           <QuickAction icon={TreePine} label="Nurseri & Benih" description="Anak pokok, benih & bunga" path="/servis" variant="green" />
           <QuickAction icon={Wrench} label="Bengkel & Spareparts" description="Repair jentera & drone" path="/servis" variant="accent" />
@@ -153,7 +154,7 @@ const Index = () => {
           {isAgent ? (
             <QuickAction icon={Briefcase} label="Dashboard Agent" description="Urus job & pendapatan" path="/dashboard-agent" variant="yellow" />
           ) : (
-            <QuickAction icon={Briefcase} label="Jadi Agent Servis" description="Tawarkan servis anda" path="/daftar-agent" variant="yellow" />
+            <QuickAction icon={Briefcase} label="Jadi Agent Servis" description="Tawarkan servis anda" path="/vendor-agreement" variant="yellow" />
           )}
           <QuickAction icon={Share2} label="Program Affiliate" description="Jana pendapatan rujukan" path="/affiliate" variant="accent" />
           {isAdmin && (

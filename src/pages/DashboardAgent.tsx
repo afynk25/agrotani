@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { Loader2, CheckCircle, Clock, XCircle, Star as StarIcon, DollarSign, Package, TrendingUp, Wallet } from "lucide-react";
+import { Loader2, CheckCircle, Clock, XCircle, Star as StarIcon, DollarSign, Package, TrendingUp, Wallet, ArrowRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const STATUS_MAP: Record<string, { label: string; color: string; icon: any }> = {
   pending: { label: "Menunggu", color: "bg-farm-yellow/20 text-secondary-foreground", icon: Clock },
@@ -15,6 +16,7 @@ const STATUS_MAP: Record<string, { label: string; color: string; icon: any }> = 
 
 const DashboardAgent = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [agent, setAgent] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [wallet, setWallet] = useState<any>(null);
@@ -88,10 +90,13 @@ const DashboardAgent = () => {
           <p className="text-2xl font-extrabold text-foreground">{agent.avg_rating.toFixed(1)}</p>
           <p className="text-[10px] text-muted-foreground">Rating</p>
         </div>
-        <div className="bg-card rounded-2xl p-4 border border-border">
+        <div className="bg-card rounded-2xl p-4 border border-border cursor-pointer hover:border-primary transition-colors" onClick={() => navigate("/wallet")}>
           <Wallet className="w-5 h-5 text-primary mb-1" />
           <p className="text-2xl font-extrabold text-foreground">RM{wallet?.balance?.toFixed(0) || 0}</p>
-          <p className="text-[10px] text-muted-foreground">Baki Wallet</p>
+          <div className="flex items-center gap-1">
+            <p className="text-[10px] text-muted-foreground">Baki Wallet</p>
+            <ArrowRight className="w-3 h-3 text-primary" />
+          </div>
         </div>
       </div>
 
