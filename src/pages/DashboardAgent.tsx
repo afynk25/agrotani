@@ -16,6 +16,7 @@ const STATUS_MAP: Record<string, { label: string; color: string; icon: any }> = 
 
 const DashboardAgent = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [agent, setAgent] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [wallet, setWallet] = useState<any>(null);
