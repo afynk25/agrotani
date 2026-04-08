@@ -130,8 +130,8 @@ const Affiliate = () => {
         <p className="text-xs font-bold text-accent-foreground mb-2">💰 Kadar Komisyen</p>
         <div className="space-y-2">
           <div className="flex justify-between text-xs">
-            <span className="text-muted-foreground">Signup Premium</span>
-            <span className="font-bold text-foreground">RM5 setiap</span>
+            <span className="text-muted-foreground">Langganan Pro (RM10)</span>
+            <span className="font-bold text-foreground">20% = RM2 setiap</span>
           </div>
           <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">Transaksi Servis</span>
