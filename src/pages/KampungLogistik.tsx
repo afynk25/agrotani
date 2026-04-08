@@ -38,11 +38,9 @@ const SAMPLE_SOS = [
 ];
 
 const KampungLogistik = () => {
-  const { user } = useAuth();
   const [activeCategory, setActiveCategory] = useState("lori");
   const [search, setSearch] = useState("");
   const [radius, setRadius] = useState("30");
-  const [showQuote, setShowQuote] = useState(false);
   const [quoteData, setQuoteData] = useState({ item: "", dari: "", ke: "", nota: "" });
 
   const providers = SAMPLE_PROVIDERS.filter(p => {
