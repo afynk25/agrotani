@@ -55,15 +55,17 @@ const AdminDashboard = () => {
 
   const renderContent = () => {
     switch (activeTab) {
+      case "command": return <AdminCommandCenter />;
       case "overview": return <AdminOverview />;
       case "land": return <AdminLandAnalytics />;
       case "heatmap": return <AdminHeatmap />;
       case "disease": return <AdminDiseaseAlerts />;
       case "subsidy": return <AdminSubsidy />;
       case "users": return <AdminUserManagement />;
+      case "affiliate": return <AdminAffiliateOverview />;
       case "broadcast": return <AdminBroadcast />;
       case "export": return <AdminExport />;
-      default: return <AdminOverview />;
+      default: return <AdminCommandCenter />;
     }
   };
 
