@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Navigate } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { AdminCommandCenter } from "@/components/admin/AdminCommandCenter";
 import { AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminLandAnalytics } from "@/components/admin/AdminLandAnalytics";
 import { AdminDiseaseAlerts } from "@/components/admin/AdminDiseaseAlerts";
@@ -12,6 +13,7 @@ import { AdminBroadcast } from "@/components/admin/AdminBroadcast";
 import { AdminExport } from "@/components/admin/AdminExport";
 import { AdminUserManagement } from "@/components/admin/AdminUserManagement";
 import { AdminHeatmap } from "@/components/admin/AdminHeatmap";
+import { AdminAffiliateOverview } from "@/components/admin/AdminAffiliateOverview";
 import { Shield } from "lucide-react";
 
 const AdminDashboard = () => {

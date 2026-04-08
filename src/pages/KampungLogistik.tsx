@@ -65,7 +65,7 @@ const KampungLogistik = () => {
       return;
     }
     toast.success("Permintaan sebut harga dihantar! Penyedia akan hubungi anda.");
-    setShowQuote(false);
+    setQuoteData({ item: "", dari: "", ke: "", nota: "" });
     setQuoteData({ item: "", dari: "", ke: "", nota: "" });
   };
 

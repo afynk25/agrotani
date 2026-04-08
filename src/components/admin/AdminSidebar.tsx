@@ -2,15 +2,17 @@ import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel,
   SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton,
 } from "@/components/ui/sidebar";
-import { BarChart3, Map, Bug, ShieldCheck, Megaphone, FileDown, Users, MapPin } from "lucide-react";
+import { BarChart3, Map, Bug, ShieldCheck, Megaphone, FileDown, Users, MapPin, Globe, Share2 } from "lucide-react";
 
 const items = [
+  { id: "command", title: "Pusat Kawalan", icon: Globe },
   { id: "overview", title: "Gambaran Keseluruhan", icon: BarChart3 },
   { id: "land", title: "Analitik Tanah", icon: Map },
   { id: "heatmap", title: "Peta Heatmap", icon: MapPin },
   { id: "disease", title: "Amaran Penyakit", icon: Bug },
   { id: "subsidy", title: "Pemantauan Subsidi", icon: ShieldCheck },
   { id: "users", title: "Pengurusan Pengguna", icon: Users },
+  { id: "affiliate", title: "Rangkaian Affiliate", icon: Share2 },
   { id: "broadcast", title: "Siaran Amaran", icon: Megaphone },
   { id: "export", title: "Eksport Laporan", icon: FileDown },
 ];
