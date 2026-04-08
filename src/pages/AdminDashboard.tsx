@@ -19,7 +19,7 @@ import { Shield } from "lucide-react";
 const AdminDashboard = () => {
   const { user } = useAuth();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("command");
 
   useEffect(() => {
     if (!user) return;
