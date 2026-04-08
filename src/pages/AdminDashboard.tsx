@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Navigate } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { AdminCommandCenter } from "@/components/admin/AdminCommandCenter";
 import { AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminLandAnalytics } from "@/components/admin/AdminLandAnalytics";
 import { AdminDiseaseAlerts } from "@/components/admin/AdminDiseaseAlerts";
@@ -12,12 +13,13 @@ import { AdminBroadcast } from "@/components/admin/AdminBroadcast";
 import { AdminExport } from "@/components/admin/AdminExport";
 import { AdminUserManagement } from "@/components/admin/AdminUserManagement";
 import { AdminHeatmap } from "@/components/admin/AdminHeatmap";
+import { AdminAffiliateOverview } from "@/components/admin/AdminAffiliateOverview";
 import { Shield } from "lucide-react";
 
 const AdminDashboard = () => {
   const { user } = useAuth();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("command");
 
   useEffect(() => {
     if (!user) return;
@@ -53,15 +55,17 @@ const AdminDashboard = () => {
 
   const renderContent = () => {
     switch (activeTab) {
+      case "command": return <AdminCommandCenter />;
       case "overview": return <AdminOverview />;
       case "land": return <AdminLandAnalytics />;
       case "heatmap": return <AdminHeatmap />;
       case "disease": return <AdminDiseaseAlerts />;
       case "subsidy": return <AdminSubsidy />;
       case "users": return <AdminUserManagement />;
+      case "affiliate": return <AdminAffiliateOverview />;
       case "broadcast": return <AdminBroadcast />;
       case "export": return <AdminExport />;
-      default: return <AdminOverview />;
+      default: return <AdminCommandCenter />;
     }
   };
 
@@ -72,7 +76,7 @@ const AdminDashboard = () => {
         <div className="flex-1 flex flex-col min-w-0">
           <header className="h-14 flex items-center border-b border-border px-4 gap-3 bg-card">
             <SidebarTrigger />
-            <h1 className="text-lg font-bold text-foreground truncate">🏛️ Dashboard Kerajaan / Admin</h1>
+            <h1 className="text-lg font-bold text-foreground truncate">🏛️ Pusat Kawalan Nasional AgroSpace</h1>
           </header>
           <main className="flex-1 p-4 md:p-6 overflow-auto pb-20">
             {renderContent()}

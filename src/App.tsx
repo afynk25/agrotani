@@ -25,6 +25,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import HargaPasaran from "./pages/HargaPasaran";
 import WalletPage from "./pages/WalletPage";
 import VendorAgreement from "./pages/VendorAgreement";
+import KampungLogistik from "./pages/KampungLogistik";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -76,6 +77,7 @@ const AppRoutes = () => {
         <Route path="/wallet" element={<ProtectedRoute><WalletPage /></ProtectedRoute>} />
         <Route path="/vendor-agreement" element={<ProtectedRoute><VendorAgreement /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+        <Route path="/logistik" element={<ProtectedRoute><KampungLogistik /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       {user && <BottomNav />}
