@@ -57,6 +57,7 @@ const AdminDashboard = () => {
   const renderContent = () => {
     switch (activeTab) {
       case "command": return <AdminCommandCenter />;
+      case "gov": return <AdminGovPortal />;
       case "overview": return <AdminOverview />;
       case "land": return <AdminLandAnalytics />;
       case "heatmap": return <AdminHeatmap />;
