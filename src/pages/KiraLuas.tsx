@@ -79,6 +79,7 @@ type ManualShape = "segiempat" | "segitiga" | "bulat";
 
 const KiraLuas = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [mode, setMode] = useState<MeasureMode>("manual");
 
   // Manual mode state
