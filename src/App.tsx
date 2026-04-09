@@ -26,6 +26,7 @@ import HargaPasaran from "./pages/HargaPasaran";
 import WalletPage from "./pages/WalletPage";
 import VendorAgreement from "./pages/VendorAgreement";
 import KampungLogistik from "./pages/KampungLogistik";
+import HarvestTracker from "./pages/HarvestTracker";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -78,6 +79,7 @@ const AppRoutes = () => {
         <Route path="/vendor-agreement" element={<ProtectedRoute><VendorAgreement /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
         <Route path="/logistik" element={<ProtectedRoute><KampungLogistik /></ProtectedRoute>} />
+        <Route path="/harvest" element={<ProtectedRoute><HarvestTracker /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       {user && <BottomNav />}

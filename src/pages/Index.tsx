@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList, TrendingUp, TrendingDown, Minus, Shield, AlertTriangle, TreePine, Wrench, Landmark, Truck } from "lucide-react";
+import { MapPin, Calculator, Bot, ScanLine, Wallet, Wheat, Crown, Sprout, Users, Briefcase, Share2, ClipboardList, TrendingUp, TrendingDown, Minus, Shield, AlertTriangle, TreePine, Wrench, Landmark, Truck, Scale } from "lucide-react";
 import QuickAction from "@/components/QuickAction";
 import StatCard from "@/components/StatCard";
 import WeatherWidget from "@/components/WeatherWidget";
@@ -151,6 +151,7 @@ const Index = () => {
           <QuickAction icon={TreePine} label="Nurseri & Benih" description="Anak pokok, benih & bunga" path="/servis" variant="green" />
           <QuickAction icon={Wrench} label="Bengkel & Spareparts" description="Repair jentera & drone" path="/servis" variant="accent" />
           <QuickAction icon={Truck} label="Logistik Kampung" description="Sewa lori, jentera & SOS lori" path="/logistik" variant="green" />
+          <QuickAction icon={Scale} label="Harvest Tracker" description="E-Tiket timbang & pengesahan kilang" path="/harvest" variant="yellow" />
           <QuickAction icon={ClipboardList} label="Tempahan Saya" description="Semak status tempahan" path="/tempahan" variant="accent" />
           {isAgent ? (
             <QuickAction icon={Briefcase} label="Dashboard Agent" description="Urus job & pendapatan" path="/dashboard-agent" variant="yellow" />

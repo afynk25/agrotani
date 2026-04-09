@@ -8,11 +8,11 @@ export interface StateUnitConfig {
 }
 
 const STATE_CONFIGS: Record<string, StateUnitConfig> = {
-  PERAK: {
-    state: "Perak",
-    unitName: "Relong Perak (Kaki Besar)",
-    relongRatio: 1.322,
-    description: "1 Ekar = 1.322 Relong Perak",
+  PERLIS: {
+    state: "Perlis",
+    unitName: "Relong Kedah",
+    relongRatio: 1.406,
+    description: "1 Ekar = 1.406 Relong (MADA)",
   },
   KEDAH: {
     state: "Kedah",
@@ -20,23 +20,89 @@ const STATE_CONFIGS: Record<string, StateUnitConfig> = {
     relongRatio: 1.406,
     description: "1 Ekar = 1.406 Relong Kedah (MADA)",
   },
-  PERLIS: {
-    state: "Perlis",
-    unitName: "Relong Kedah",
-    relongRatio: 1.406,
-    description: "1 Ekar = 1.406 Relong (MADA)",
-  },
   PENANG: {
     state: "Pulau Pinang",
-    unitName: "Relong Penang",
+    unitName: "Relong Pulau Pinang",
     relongRatio: 1.322,
-    description: "1 Ekar = 1.322 Relong Penang",
+    description: "1 Ekar = 1.322 Relong Pulau Pinang",
+  },
+  PERAK: {
+    state: "Perak",
+    unitName: "Relong Perak (Kaki Besar)",
+    relongRatio: 1.322,
+    description: "1 Ekar = 1.322 Relong Perak",
   },
   SELANGOR: {
     state: "Selangor",
-    unitName: "Ekar / Relong Selangor",
+    unitName: "Ekar",
     relongRatio: 1.0,
-    description: "1 Ekar = 1 Relong Selangor (nisbah 1:1)",
+    description: "Ekar / Hektar",
+  },
+  NEGERI_SEMBILAN: {
+    state: "Negeri Sembilan",
+    unitName: "Ekar",
+    relongRatio: 1.0,
+    description: "Ekar / Hektar",
+  },
+  MELAKA: {
+    state: "Melaka",
+    unitName: "Ekar",
+    relongRatio: 1.0,
+    description: "Ekar / Hektar",
+  },
+  JOHOR: {
+    state: "Johor",
+    unitName: "Ekar",
+    relongRatio: 1.0,
+    description: "Ekar / Hektar",
+  },
+  PAHANG: {
+    state: "Pahang",
+    unitName: "Ekar",
+    relongRatio: 1.0,
+    description: "Ekar / Hektar",
+  },
+  TERENGGANU: {
+    state: "Terengganu",
+    unitName: "Ekar",
+    relongRatio: 1.0,
+    description: "Ekar / Hektar",
+  },
+  KELANTAN: {
+    state: "Kelantan",
+    unitName: "Ekar",
+    relongRatio: 1.0,
+    description: "Ekar / Hektar",
+  },
+  SABAH: {
+    state: "Sabah",
+    unitName: "Hektar",
+    relongRatio: 0.4047, // 1 acre = 0.4047 hectare (display as hektar)
+    description: "Hektar",
+  },
+  SARAWAK: {
+    state: "Sarawak",
+    unitName: "Hektar",
+    relongRatio: 0.4047,
+    description: "Hektar",
+  },
+  WP_KL: {
+    state: "W.P. Kuala Lumpur",
+    unitName: "Ekar",
+    relongRatio: 1.0,
+    description: "Ekar / Hektar",
+  },
+  WP_PUTRAJAYA: {
+    state: "W.P. Putrajaya",
+    unitName: "Ekar",
+    relongRatio: 1.0,
+    description: "Ekar / Hektar",
+  },
+  WP_LABUAN: {
+    state: "W.P. Labuan",
+    unitName: "Hektar",
+    relongRatio: 0.4047,
+    description: "Hektar",
   },
 };
 
@@ -47,6 +113,17 @@ const STATE_BOUNDS: { state: string; key: string; latMin: number; latMax: number
   { state: "Pulau Pinang", key: "PENANG", latMin: 5.1, latMax: 5.6, lngMin: 100.1, lngMax: 100.6 },
   { state: "Perak", key: "PERAK", latMin: 3.6, latMax: 5.5, lngMin: 100.5, lngMax: 101.8 },
   { state: "Selangor", key: "SELANGOR", latMin: 2.6, latMax: 3.8, lngMin: 101.0, lngMax: 102.0 },
+  { state: "Negeri Sembilan", key: "NEGERI_SEMBILAN", latMin: 2.4, latMax: 3.0, lngMin: 101.7, lngMax: 102.5 },
+  { state: "Melaka", key: "MELAKA", latMin: 2.0, latMax: 2.5, lngMin: 102.0, lngMax: 102.6 },
+  { state: "Johor", key: "JOHOR", latMin: 1.3, latMax: 2.6, lngMin: 102.5, lngMax: 104.4 },
+  { state: "Pahang", key: "PAHANG", latMin: 3.0, latMax: 4.8, lngMin: 101.5, lngMax: 103.5 },
+  { state: "Terengganu", key: "TERENGGANU", latMin: 4.0, latMax: 5.8, lngMin: 102.5, lngMax: 103.8 },
+  { state: "Kelantan", key: "KELANTAN", latMin: 4.5, latMax: 6.3, lngMin: 101.5, lngMax: 102.8 },
+  { state: "Sabah", key: "SABAH", latMin: 4.0, latMax: 7.4, lngMin: 115.5, lngMax: 119.5 },
+  { state: "Sarawak", key: "SARAWAK", latMin: 0.8, latMax: 5.1, lngMin: 109.5, lngMax: 115.8 },
+  { state: "W.P. Kuala Lumpur", key: "WP_KL", latMin: 3.07, latMax: 3.24, lngMin: 101.6, lngMax: 101.76 },
+  { state: "W.P. Putrajaya", key: "WP_PUTRAJAYA", latMin: 2.89, latMax: 2.96, lngMin: 101.66, lngMax: 101.72 },
+  { state: "W.P. Labuan", key: "WP_LABUAN", latMin: 5.23, latMax: 5.4, lngMin: 115.17, lngMax: 115.32 },
 ];
 
 const DEFAULT_CONFIG: StateUnitConfig = {
