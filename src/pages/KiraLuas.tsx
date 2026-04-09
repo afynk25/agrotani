@@ -598,7 +598,6 @@ const KiraLuas = () => {
 
     const [showInfo, setShowInfo] = useState(false);
     const [showAnalysis, setShowAnalysis] = useState(true);
-    const navigate = useNavigate();
 
     return (
       <div className="space-y-4 mt-4">
