@@ -14,6 +14,7 @@ import { AdminExport } from "@/components/admin/AdminExport";
 import { AdminUserManagement } from "@/components/admin/AdminUserManagement";
 import { AdminHeatmap } from "@/components/admin/AdminHeatmap";
 import { AdminAffiliateOverview } from "@/components/admin/AdminAffiliateOverview";
+import { AdminGovPortal } from "@/components/admin/AdminGovPortal";
 import { Shield } from "lucide-react";
 
 const AdminDashboard = () => {
