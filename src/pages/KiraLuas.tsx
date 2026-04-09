@@ -54,13 +54,16 @@ const UNIT_TO_METER: Record<string, number> = {
   rantai: 20.1168,
 };
 
-// All available unit overrides
+// All available unit overrides — now covers all states
 const UNIT_OVERRIDES = [
   { key: "auto", label: "Auto (GPS)", desc: "Pilih automatik ikut lokasi" },
   { key: "KEDAH", label: "Relong Kedah", desc: "1 Ekar = 1.406 Relong" },
   { key: "PERAK", label: "Relong Perak", desc: "1 Ekar = 1.322 Relong" },
   { key: "PENANG", label: "Relong P.Pinang", desc: "1 Ekar = 1.322 Relong" },
-  { key: "SELANGOR", label: "Ekar Selangor", desc: "1 Ekar = 1 Relong" },
+  { key: "SELANGOR", label: "Ekar", desc: "Ekar / Hektar" },
+  { key: "JOHOR", label: "Ekar", desc: "Ekar / Hektar" },
+  { key: "SABAH", label: "Hektar", desc: "Hektar (Sabah)" },
+  { key: "SARAWAK", label: "Hektar", desc: "Hektar (Sarawak)" },
 ];
 
 const STATE_CONFIGS_MAP: Record<string, StateUnitConfig> = {
