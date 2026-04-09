@@ -3,6 +3,7 @@ import PageHeader from "@/components/PageHeader";
 import { MapPin, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers, Satellite, Footprints, Triangle, Circle, Square, Ruler, Navigation, Signal, Plus, MapPinned, FileDown, Info, Truck, Sprout, Wheat, Calculator } from "lucide-react";
 import { exportLotPDF } from "@/lib/pdf-export";
 import SmartFarmPlanner from "@/components/SmartFarmPlanner";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
