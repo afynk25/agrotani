@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import PageHeader from "@/components/PageHeader";
-import { MapPin, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers, Satellite, Footprints, Triangle, Circle, Square, Ruler, Navigation, Signal, Plus, MapPinned, FileDown } from "lucide-react";
+import { MapPin, Save, Trash2, Undo2, RotateCcw, Crosshair, Layers, Satellite, Footprints, Triangle, Circle, Square, Ruler, Navigation, Signal, Plus, MapPinned, FileDown, Info, Truck, Sprout, Wheat, Calculator } from "lucide-react";
 import { exportLotPDF } from "@/lib/pdf-export";
 import SmartFarmPlanner from "@/components/SmartFarmPlanner";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
@@ -54,13 +55,16 @@ const UNIT_TO_METER: Record<string, number> = {
   rantai: 20.1168,
 };
 
-// All available unit overrides
+// All available unit overrides — now covers all states
 const UNIT_OVERRIDES = [
   { key: "auto", label: "Auto (GPS)", desc: "Pilih automatik ikut lokasi" },
   { key: "KEDAH", label: "Relong Kedah", desc: "1 Ekar = 1.406 Relong" },
   { key: "PERAK", label: "Relong Perak", desc: "1 Ekar = 1.322 Relong" },
   { key: "PENANG", label: "Relong P.Pinang", desc: "1 Ekar = 1.322 Relong" },
-  { key: "SELANGOR", label: "Ekar Selangor", desc: "1 Ekar = 1 Relong" },
+  { key: "SELANGOR", label: "Ekar", desc: "Ekar / Hektar" },
+  { key: "JOHOR", label: "Ekar", desc: "Ekar / Hektar" },
+  { key: "SABAH", label: "Hektar", desc: "Hektar (Sabah)" },
+  { key: "SARAWAK", label: "Hektar", desc: "Hektar (Sarawak)" },
 ];
 
 const STATE_CONFIGS_MAP: Record<string, StateUnitConfig> = {
@@ -75,6 +79,7 @@ type ManualShape = "segiempat" | "segitiga" | "bulat";
 
 const KiraLuas = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [mode, setMode] = useState<MeasureMode>("manual");
 
   // Manual mode state
@@ -559,44 +564,162 @@ const KiraLuas = () => {
     );
   };
 
-  // --- Summary Card Component ---
+  // --- Summary Card Component (Enhanced) ---
   const SummaryCard = () => {
     if (!showResult) return null;
     const perimeterLabel = currentPerimeter >= 1000
       ? `${(currentPerimeter / 1000).toFixed(2)} km`
       : `${Math.round(currentPerimeter)} m`;
 
+    // Analisa Keperluan based on crop & area
+    const benihKg = Math.round(currentEkar * 28);
+    const benihBeg = Math.ceil(benihKg / 20);
+    const bajaBeg = Math.ceil(currentEkar * 4);
+    const hasilTan = parseFloat((currentEkar * 2.5).toFixed(2));
+    const pendapatanRM = Math.round(hasilTan * 1950);
+
+    // Zakat & Upah
+    const zakatRate5 = Math.round(hasilTan * 1950 * 0.05);
+    const zakatRate10 = Math.round(hasilTan * 1950 * 0.10);
+    const kosBajak = Math.round(currentEkar * 150);
+    const kosTuai = Math.round(currentEkar * 200);
+    const kosDron = Math.round(currentEkar * 25);
+
+    // Relong info tooltip text
+    const relongInfo = stateConfig?.unitName.includes("Kedah")
+      ? "1 Relong Kedah = 0.711 Ekar = 30,976 kaki²"
+      : stateConfig?.unitName.includes("Perak")
+      ? "1 Relong Perak = 1.322 Ekar = 48,400 kaki²"
+      : stateConfig?.unitName.includes("Penang")
+      ? "1 Relong P.Pinang = 1.322 Ekar = 48,400 kaki²"
+      : stateConfig?.unitName.includes("Hektar")
+      ? "1 Hektar = 2.471 Ekar = 10,000 m²"
+      : "1 Ekar = 43,560 kaki² = 0.4047 Hektar";
+
+    const [showInfo, setShowInfo] = useState(false);
+    const [showAnalysis, setShowAnalysis] = useState(true);
+
     return (
-      <div className="bg-accent border-2 border-primary/30 rounded-2xl p-5 space-y-3 mt-4">
-        <div className="flex items-center gap-2 mb-1">
-          <Ruler className="w-5 h-5 text-primary" />
-          <span className="font-bold text-accent-foreground">Ringkasan Pengukuran</span>
-        </div>
-        {mode === "manual" && (
-          <div className="flex justify-between">
-            <span className="text-muted-foreground text-sm">Meter Persegi</span>
-            <span className="font-extrabold text-foreground">{manualAreaM2.toLocaleString(undefined, { maximumFractionDigits: 2 })} m²</span>
+      <div className="space-y-4 mt-4">
+        {/* Comparison Card */}
+        <div className="bg-card border-2 border-primary/30 rounded-2xl p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <Ruler className="w-5 h-5 text-primary" />
+            <span className="font-bold text-foreground">Keputusan Keluasan</span>
           </div>
-        )}
-        <div className="flex justify-between">
-          <span className="text-muted-foreground text-sm">Hektar</span>
-          <span className="font-extrabold text-primary text-lg">{currentHektar.toFixed(4)}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-muted-foreground text-sm">Ekar (Acres)</span>
-          <span className="font-bold text-foreground">{currentEkar.toFixed(4)}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-muted-foreground text-sm">{relongLabel}</span>
-          <span className="font-bold text-foreground">{localRelong.toFixed(4)}</span>
-        </div>
-        <div className="border-t border-border pt-2 flex justify-between">
-          <span className="text-muted-foreground text-sm">Perimeter (pagar/parit)</span>
-          <span className="font-bold text-foreground">{perimeterLabel}</span>
+
+          {mode === "manual" && (
+            <div className="bg-accent/40 rounded-xl p-3 mb-3 text-center">
+              <p className="text-xs text-muted-foreground">Meter Persegi</p>
+              <p className="text-xl font-extrabold text-foreground">{manualAreaM2.toLocaleString(undefined, { maximumFractionDigits: 2 })} m²</p>
+            </div>
+          )}
+
+          {/* 3 comparison boxes */}
+          <div className="grid grid-cols-3 gap-2 mb-3">
+            <div className="bg-primary/10 rounded-xl p-3 text-center border border-primary/20">
+              <p className="text-[10px] font-semibold text-muted-foreground">Hektar</p>
+              <p className="text-lg font-extrabold text-primary">{currentHektar.toFixed(4)}</p>
+            </div>
+            <div className="bg-accent rounded-xl p-3 text-center border border-border">
+              <p className="text-[10px] font-semibold text-muted-foreground">Ekar (Acres)</p>
+              <p className="text-lg font-extrabold text-foreground">{currentEkar.toFixed(4)}</p>
+            </div>
+            <div className="bg-accent rounded-xl p-3 text-center border border-border relative">
+              <div className="flex items-center justify-center gap-1">
+                <p className="text-[10px] font-semibold text-muted-foreground">{relongLabel}</p>
+                <button onClick={() => setShowInfo(!showInfo)} className="text-muted-foreground hover:text-primary">
+                  <Info className="w-3 h-3" />
+                </button>
+              </div>
+              <p className="text-lg font-extrabold text-foreground">{localRelong.toFixed(4)}</p>
+              {showInfo && (
+                <div className="absolute top-full left-0 right-0 mt-1 z-10 bg-card border border-border rounded-lg p-2 shadow-lg text-[10px] text-muted-foreground">
+                  {relongInfo}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Perimeter */}
+          <div className="flex justify-between items-center bg-muted/50 rounded-xl px-4 py-2">
+            <span className="text-xs text-muted-foreground">📏 Perimeter (pagar/parit)</span>
+            <span className="text-sm font-bold text-foreground">{perimeterLabel}</span>
+          </div>
         </div>
 
-        {/* Save */}
-        <div className="pt-3 border-t border-border space-y-3">
+        {/* Analisa Keperluan */}
+        <div className="bg-card border border-border rounded-2xl overflow-hidden">
+          <button onClick={() => setShowAnalysis(!showAnalysis)} className="w-full flex items-center justify-between px-5 py-3 bg-accent/50">
+            <div className="flex items-center gap-2">
+              <Calculator className="w-4 h-4 text-primary" />
+              <span className="text-sm font-bold text-foreground">Analisa Keperluan (Padi)</span>
+            </div>
+            <span className="text-xs text-muted-foreground">{showAnalysis ? "▲" : "▼"}</span>
+          </button>
+          {showAnalysis && (
+            <div className="p-4 space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="bg-primary/5 rounded-xl p-3">
+                  <p className="text-[10px] text-muted-foreground">🌾 Keperluan Benih</p>
+                  <p className="text-sm font-bold text-foreground">~{benihKg} kg ({benihBeg} beg)</p>
+                </div>
+                <div className="bg-primary/5 rounded-xl p-3">
+                  <p className="text-[10px] text-muted-foreground">🧪 Anggaran Baja</p>
+                  <p className="text-sm font-bold text-foreground">~{bajaBeg} beg (NPK/Urea)</p>
+                </div>
+                <div className="bg-primary/5 rounded-xl p-3">
+                  <p className="text-[10px] text-muted-foreground">📦 Anggaran Hasil</p>
+                  <p className="text-sm font-bold text-foreground">~{hasilTan} Tan</p>
+                </div>
+                <div className="bg-primary/5 rounded-xl p-3">
+                  <p className="text-[10px] text-muted-foreground">💰 Anggaran Pendapatan</p>
+                  <p className="text-sm font-bold text-primary">RM {pendapatanRM.toLocaleString()}</p>
+                </div>
+              </div>
+
+              {/* Zakat & Upah */}
+              <div className="border-t border-border pt-3">
+                <p className="text-xs font-bold text-foreground mb-2 flex items-center gap-1">
+                  <Wheat className="w-3.5 h-3.5" /> Zakat & Kos Jentera
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-accent/50 rounded-xl p-2.5">
+                    <p className="text-[10px] text-muted-foreground">Zakat 5% (air paip)</p>
+                    <p className="text-sm font-bold text-foreground">RM {zakatRate5.toLocaleString()}</p>
+                  </div>
+                  <div className="bg-accent/50 rounded-xl p-2.5">
+                    <p className="text-[10px] text-muted-foreground">Zakat 10% (hujan)</p>
+                    <p className="text-sm font-bold text-foreground">RM {zakatRate10.toLocaleString()}</p>
+                  </div>
+                  <div className="bg-accent/50 rounded-xl p-2.5">
+                    <p className="text-[10px] text-muted-foreground">🚜 Bajak</p>
+                    <p className="text-sm font-bold text-foreground">RM {kosBajak.toLocaleString()}</p>
+                  </div>
+                  <div className="bg-accent/50 rounded-xl p-2.5">
+                    <p className="text-[10px] text-muted-foreground">🌾 Tuai</p>
+                    <p className="text-sm font-bold text-foreground">RM {kosTuai.toLocaleString()}</p>
+                  </div>
+                </div>
+                <div className="bg-accent/50 rounded-xl p-2.5 mt-2">
+                  <p className="text-[10px] text-muted-foreground">🚁 Semburan Dron</p>
+                  <p className="text-sm font-bold text-foreground">RM {kosDron.toLocaleString()}</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" className="h-11 rounded-xl gap-2 text-xs font-bold" onClick={() => navigate("/servis")}>
+              <Truck className="w-4 h-4" /> Cari Lori / Drone
+            </Button>
+            <Button variant="outline" className="h-11 rounded-xl gap-2 text-xs font-bold" onClick={() => navigate("/servis")}>
+              <Sprout className="w-4 h-4" /> Cari Kedai Baja
+            </Button>
+          </div>
           <Input placeholder="Nama lot (cth: Lot 123 - Parit Haji Ismail)" value={namaLot} onChange={(e) => setNamaLot(e.target.value)} className="h-11 rounded-xl" />
           <Button onClick={saveLot} className="w-full h-12 rounded-2xl gap-2 font-bold">
             <Save className="w-4 h-4" /> Simpan ke Kebun Saya
@@ -617,7 +740,7 @@ const KiraLuas = () => {
             });
             toast.success("PDF berjaya dimuat turun!");
           }}>
-            <FileDown className="w-4 h-4" /> Muat Turun PDF
+            <FileDown className="w-4 h-4" /> Jana Laporan PDF (MyGAP/MSPO)
           </Button>
         </div>
       </div>

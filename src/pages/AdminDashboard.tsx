@@ -14,6 +14,7 @@ import { AdminExport } from "@/components/admin/AdminExport";
 import { AdminUserManagement } from "@/components/admin/AdminUserManagement";
 import { AdminHeatmap } from "@/components/admin/AdminHeatmap";
 import { AdminAffiliateOverview } from "@/components/admin/AdminAffiliateOverview";
+import { AdminGovPortal } from "@/components/admin/AdminGovPortal";
 import { Shield } from "lucide-react";
 
 const AdminDashboard = () => {
@@ -56,6 +57,7 @@ const AdminDashboard = () => {
   const renderContent = () => {
     switch (activeTab) {
       case "command": return <AdminCommandCenter />;
+      case "gov": return <AdminGovPortal />;
       case "overview": return <AdminOverview />;
       case "land": return <AdminLandAnalytics />;
       case "heatmap": return <AdminHeatmap />;
