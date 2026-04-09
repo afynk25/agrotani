@@ -26,6 +26,7 @@ import HargaPasaran from "./pages/HargaPasaran";
 import WalletPage from "./pages/WalletPage";
 import VendorAgreement from "./pages/VendorAgreement";
 import KampungLogistik from "./pages/KampungLogistik";
+import HarvestTracker from "./pages/HarvestTracker";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
