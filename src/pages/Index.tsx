@@ -130,7 +130,7 @@ const Index = () => {
           <StatCard icon={Calculator} label="Kos" value={`RM ${stats.kos.toLocaleString("ms-MY", { minimumFractionDigits: 0 })}`} />
         </div>
 
-        {/* Quick Actions */}
+        {/* Quick Actions - Kalkulator & Alat */}
         <h2 className="text-lg font-bold text-foreground mb-3">Kalkulator & Alat</h2>
         <div className="flex flex-col gap-3 mb-6">
           <QuickAction icon={MapPin} label="Ukur Tanah" description="Ukur keluasan sawah/kebun" path="/tanah" variant="green" />
@@ -139,10 +139,24 @@ const Index = () => {
           <QuickAction icon={Wallet} label="Kira Kos & Baja" description="Catat perbelanjaan" path="/kira-kos" variant="accent" />
           <QuickAction icon={Wheat} label="Kira Zakat" description="Kira zakat pertanian" path="/kira-zakat" variant="accent" />
           <QuickAction icon={Sprout} label="Kitaran Tanaman" description="Jejak fasa tanaman" path="/kitaran" variant="green" />
-          <QuickAction icon={Bot} label="AI Advisor" description={isPremium ? "Tanya pakar AI (Unlimited)" : "Tanya pakar AI (5 soalan/hari)"} path="/ai-advisor" variant="green" />
         </div>
 
-        {/* Marketplace & Harga */}
+        {/* Quick Actions - Pakar & Kawalan Bendang */}
+        <h2 className="text-lg font-bold text-foreground mb-3">Pakar & Kawalan Bendang</h2>
+        <div className="flex flex-col gap-3 mb-6">
+          <QuickAction icon={Shield} label="Radar Wabak" description="Pantau serangan penyakit setempat (Heatmap)" path="/heatmap" variant="yellow" />
+          <QuickAction icon={Bot} label="Sembang Pakcik Ejat" description={isPremium ? "Tanya petua otai (Unlimited)" : "Tanya petua otai (5 soalan/hari)"} path="/ai-advisor" variant="green" />
+          <QuickAction icon={ClipboardList} label="E-Logbook MyGAP" description="Rekod aktiviti bendang via suara (Auto-Report)" path="/logbook" variant="accent" />
+        </div>
+
+        {/* Ekonomi Agrotani */}
+        <h2 className="text-lg font-bold text-foreground mb-3">Ekonomi Agrotani</h2>
+        <div className="flex flex-col gap-3 mb-6">
+          <QuickAction icon={Share2} label="Program Ambassador" description="Jana pencen digital RM1.50 per rujukan" path="/affiliate" variant="accent" />
+          <QuickAction icon={Crown} label="Sijil Traceability" description="Generate QR Code untuk hasil jualan" path="/traceability" variant="yellow" />
+        </div>
+
+        {/* Servis & Marketplace */}
         <h2 className="text-lg font-bold text-foreground mb-3">Servis & Marketplace</h2>
         <div className="flex flex-col gap-3 mb-6">
           <QuickAction icon={TrendingUp} label="Harga Pasaran Live" description="Padi, Sawit, Baja & Racun" path="/harga" variant="yellow" />
@@ -158,7 +172,6 @@ const Index = () => {
           ) : (
             <QuickAction icon={Briefcase} label="Jadi Agent Servis" description="Tawarkan servis anda" path="/vendor-agreement" variant="yellow" />
           )}
-          <QuickAction icon={Share2} label="Program Affiliate" description="Jana pendapatan rujukan" path="/affiliate" variant="accent" />
           {isAdmin && (
             <QuickAction icon={Shield} label="Dashboard Admin" description="Panel pentadbir & analitik" path="/admin" variant="yellow" />
           )}
