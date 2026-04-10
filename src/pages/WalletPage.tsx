@@ -65,7 +65,7 @@ const WalletPage = () => {
     const amount = parseFloat(withdrawAmount);
     if (!amount || amount <= 0) { toast.error("Sila masukkan jumlah yang sah"); return; }
     if (amount > (wallet?.balance || 0)) { toast.error("Baki tidak mencukupi"); return; }
-    if (amount <= 1) { toast.error("Jumlah minimum selepas caj ialah RM1"); return; }
+    if (amount < 100) { toast.error("Jumlah minimum pengeluaran ialah RM100"); return; }
 
     setWithdrawing(true);
     const netAmount = amount - 1; // RM1 fee
