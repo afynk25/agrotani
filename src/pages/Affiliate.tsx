@@ -71,9 +71,9 @@ const Affiliate = () => {
           <div className="w-20 h-20 rounded-3xl gradient-gold flex items-center justify-center mb-5">
             <Users className="w-10 h-10 text-foreground" />
           </div>
-          <h2 className="text-lg font-extrabold text-foreground mb-2">Jana Pendapatan</h2>
+          <h2 className="text-lg font-extrabold text-foreground mb-2">Jana Pendapatan Pasif</h2>
           <p className="text-sm text-muted-foreground max-w-xs mb-6">
-            Jemput rakan petani guna Smart Farm AI. Anda terima RM5 setiap signup premium dan 1% setiap transaksi servis.
+            Jana RM4.00 bagi setiap rakan yang melanggan Pro! Malah, dapat RM1.00 lagi dari rujukan rakan anda (Tier 2).
           </p>
           <Button onClick={generateCode} className="h-14 rounded-2xl px-8 font-bold gradient-gold text-foreground border-0">
             <Share2 className="w-5 h-5 mr-2" /> Aktifkan Affiliate
@@ -127,11 +127,15 @@ const Affiliate = () => {
 
       {/* Commission details */}
       <div className="bg-accent rounded-2xl p-4 mb-5">
-        <p className="text-xs font-bold text-accent-foreground mb-2">💰 Kadar Komisyen</p>
+        <p className="text-xs font-bold text-accent-foreground mb-2">💰 Kadar Komisyen (2 Tier)</p>
         <div className="space-y-2">
           <div className="flex justify-between text-xs">
-            <span className="text-muted-foreground">Langganan Pro (RM10)</span>
-            <span className="font-bold text-foreground">20% = RM2 setiap</span>
+            <span className="text-muted-foreground">Tier 1 — Rujukan Langsung (RM20)</span>
+            <span className="font-bold text-foreground">RM4.00 setiap</span>
+          </div>
+          <div className="flex justify-between text-xs">
+            <span className="text-muted-foreground">Tier 2 — Rujukan Rakan Anda</span>
+            <span className="font-bold text-foreground">RM1.00 setiap</span>
           </div>
           <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">Transaksi Servis</span>
@@ -139,7 +143,11 @@ const Affiliate = () => {
           </div>
           <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">Minimum Withdraw</span>
-            <span className="font-bold text-foreground">RM50</span>
+            <span className="font-bold text-foreground">RM100</span>
+          </div>
+          <div className="flex justify-between text-xs">
+            <span className="text-muted-foreground">Caj Pengeluaran</span>
+            <span className="font-bold text-foreground">RM1.00 setiap</span>
           </div>
         </div>
       </div>
@@ -170,9 +178,9 @@ const Affiliate = () => {
       )}
 
       {/* Withdraw button */}
-      {totalEarning >= 50 && (
+      {totalEarning >= 100 && (
         <Button className="w-full h-14 rounded-2xl font-bold mt-5 gradient-gold text-foreground border-0" onClick={() => toast.info("Fungsi withdraw akan datang. Hubungi admin untuk withdraw.")}>
-          <Wallet className="w-5 h-5 mr-2" /> Withdraw (Min RM50)
+          <Wallet className="w-5 h-5 mr-2" /> Withdraw (Min RM100)
         </Button>
       )}
     </div>
