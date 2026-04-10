@@ -54,7 +54,7 @@ const Affiliate = () => {
   const shareWhatsApp = () => {
     if (!affiliate) return;
     const link = `${window.location.origin}/auth?ref=${affiliate.referral_code}`;
-    const text = `Jom guna Smart Farm AI Pro! Daftar percuma dan gunakan kalkulator pertanian, AI advisor, dan banyak lagi. Gunakan link saya: ${link}`;
+    const text = `Cu, jom jadi rakan Pro Pakcik. Dengan RM20 sebulan, bendang cu selamat, ilmu penuh di dada, siap boleh buat duit sampingan RM4-RM5 kalau ajak kawan! Daftar sini: ${link}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
   };
 
