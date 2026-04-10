@@ -102,7 +102,7 @@ const Index = () => {
             <Crown className="w-8 h-8 text-foreground shrink-0" />
             <div className="flex-1">
               <p className="font-bold text-sm text-foreground">Naik Taraf ke Pro</p>
-              <p className="text-xs text-foreground/70">AI, Weather, Lifecycle — RM10 / 30 hari</p>
+              <p className="text-xs text-foreground/70">Hanya RM0.66 sehari untuk perlindungan & pakar tani digital — RM20 / 30 hari</p>
             </div>
           </button>
         )}
@@ -152,7 +152,7 @@ const Index = () => {
         {/* Ekonomi Agrotani */}
         <h2 className="text-lg font-bold text-foreground mb-3">Ekonomi Agrotani</h2>
         <div className="flex flex-col gap-3 mb-6">
-          <QuickAction icon={Share2} label="Program Ambassador" description="Jana pencen digital RM1.50 per rujukan" path="/affiliate" variant="accent" />
+          <QuickAction icon={Share2} label="Program Ambassador" description="Jana RM4.00 bagi setiap rakan yang melanggan Pro!" path="/affiliate" variant="accent" />
           <QuickAction icon={Crown} label="Sijil Traceability" description="Generate QR Code untuk hasil jualan" path="/traceability" variant="yellow" />
         </div>
 

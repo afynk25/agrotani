@@ -219,7 +219,7 @@ const ScanTanaman = () => {
                           Naik taraf Pro untuk lihat pelan rawatan penuh & produk yang disyorkan
                         </p>
                         <Button onClick={startCheckout} size="sm" className="h-10 rounded-xl font-bold gap-2 gradient-gold text-foreground border-0">
-                          <Crown className="w-4 h-4" /> Unlock Pro — RM10
+                          <Crown className="w-4 h-4" /> Unlock Pro — RM20
                         </Button>
                       </div>
                     )}
