@@ -65,7 +65,7 @@ const WalletPage = () => {
     const amount = parseFloat(withdrawAmount);
     if (!amount || amount <= 0) { toast.error("Sila masukkan jumlah yang sah"); return; }
     if (amount > (wallet?.balance || 0)) { toast.error("Baki tidak mencukupi"); return; }
-    if (amount <= 1) { toast.error("Jumlah minimum selepas caj ialah RM1"); return; }
+    if (amount < 100) { toast.error("Jumlah minimum pengeluaran ialah RM100"); return; }
 
     setWithdrawing(true);
     const netAmount = amount - 1; // RM1 fee
@@ -172,14 +172,14 @@ const WalletPage = () => {
         <div className="bg-accent rounded-2xl p-4 mb-5 flex items-start gap-3">
           <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
           <div className="text-xs text-accent-foreground">
-            <p className="font-bold mb-1">ℹ️ Maklumat Komisyen</p>
-            <p>Setiap pengeluaran ke bank dikenakan <strong>caj RM1</strong>. Komisyen <strong>20%</strong> telah ditolak secara automatik dari setiap jualan.</p>
+            <p className="font-bold mb-1">ℹ️ Maklumat Komisyen & Pengeluaran</p>
+            <p>Setiap pengeluaran dikenakan <strong>caj pemprosesan RM1.00</strong>. Minimum pengeluaran: <strong>RM100.00</strong>. Komisyen platform <strong>20%</strong> telah ditolak secara automatik dari setiap jualan.</p>
           </div>
         </div>
       )}
 
       {/* Withdraw Button */}
-      <Button onClick={() => setWithdrawOpen(true)} className="w-full h-14 rounded-2xl font-bold mb-5 gap-2" disabled={(wallet?.balance || 0) <= 1}>
+      <Button onClick={() => setWithdrawOpen(true)} className="w-full h-14 rounded-2xl font-bold mb-5 gap-2" disabled={(wallet?.balance || 0) < 100}>
         <ArrowUpCircle className="w-5 h-5" /> Pengeluaran ke Bank
       </Button>
 

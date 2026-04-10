@@ -19,7 +19,7 @@ const PremiumGate = ({ children, feature }: PremiumGateProps) => {
       </div>
       <h2 className="text-lg font-extrabold text-foreground mb-2">Ciri Premium</h2>
       <p className="text-sm text-muted-foreground mb-6 max-w-xs">
-        {feature} hanya untuk pengguna Premium. Naik taraf sekarang dengan hanya RM29/bulan.
+        {feature} hanya untuk pengguna Premium. Naik taraf sekarang dengan hanya RM20/bulan.
       </p>
       <Button onClick={startCheckout} className="h-14 rounded-2xl px-8 gap-2 font-bold gradient-gold text-foreground border-0">
         <Crown className="w-5 h-5" /> Naik Taraf Premium

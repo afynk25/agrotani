@@ -138,7 +138,7 @@ Beri insight dan cadangan praktikal.`;
             <p className="text-sm font-bold text-foreground mb-1">Laporan Kewangan PDF</p>
             <p className="text-xs text-muted-foreground mb-3 text-center px-4">Muat turun laporan penuh dengan Pro</p>
             <Button onClick={startCheckout} size="sm" className="h-10 rounded-xl font-bold gap-2 gradient-gold text-foreground border-0">
-              <Crown className="w-4 h-4" /> Unlock Pro — RM10
+              <Crown className="w-4 h-4" /> Unlock Pro — RM20
             </Button>
           </div>
         )}
@@ -200,7 +200,7 @@ Beri insight dan cadangan praktikal.`;
             <p className="text-sm font-bold text-foreground mb-1">AI Smart Insight</p>
             <p className="text-xs text-muted-foreground mb-3">Analisa AI mendalam untuk pengguna Pro</p>
             <Button onClick={startCheckout} size="sm" className="h-10 rounded-xl font-bold gap-2 gradient-gold text-foreground border-0">
-              <Crown className="w-4 h-4" /> Unlock Pro — RM10
+              <Crown className="w-4 h-4" /> Unlock Pro — RM20
             </Button>
           </div>
         )}
@@ -264,7 +264,7 @@ Beri insight dan cadangan praktikal.`;
           <Crown className="w-8 h-8 text-foreground shrink-0" />
           <div>
             <p className="font-bold text-sm text-foreground">Upgrade ke Pro & Mula Jana!</p>
-            <p className="text-xs text-foreground/70">AI penuh, Laporan PDF, NDVI, GPS Map — RM10 / 30 hari</p>
+            <p className="text-xs text-foreground/70">AI penuh, Laporan PDF, NDVI, GPS Map — RM20 / 30 hari</p>
           </div>
         </button>
       )}

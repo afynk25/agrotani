@@ -237,11 +237,11 @@ const AIAdvisor = () => {
               <Lock className="w-8 h-8 text-foreground" />
             </div>
             <h3 className="text-lg font-extrabold text-foreground mb-2">Had Harian Tercapai! 🙏</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Pakcik/Makcik, hari ni dah guna {FREE_DAILY_LIMIT} soalan percuma. Naik taraf ke Pro untuk soalan unlimited, scan tanaman, dan banyak lagi!
-            </p>
-            <Button onClick={() => { setShowUpgradeModal(false); startCheckout(); }} className="w-full h-14 rounded-2xl font-bold gap-2 gradient-gold text-foreground border-0 mb-3">
-              <Crown className="w-5 h-5" /> Naik Taraf Pro — RM10
+             <p className="text-sm text-muted-foreground mb-4">
+               Cu, jom jadi rakan Pro Pakcik. Dengan RM20 sebulan, bendang cu selamat, ilmu penuh di dada, siap boleh buat duit sampingan RM4-RM5 kalau ajak kawan!
+             </p>
+             <Button onClick={() => { setShowUpgradeModal(false); startCheckout(); }} className="w-full h-14 rounded-2xl font-bold gap-2 gradient-gold text-foreground border-0 mb-3">
+               <Crown className="w-5 h-5" /> Naik Taraf Pro — RM20
             </Button>
             <button onClick={() => setShowUpgradeModal(false)} className="text-sm text-muted-foreground">
               Esok cuba lagi

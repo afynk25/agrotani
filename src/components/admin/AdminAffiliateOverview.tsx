@@ -133,7 +133,9 @@ export const AdminAffiliateOverview = () => {
                     <TableHead>Kod</TableHead>
                     <TableHead className="text-right">Rujukan</TableHead>
                     <TableHead className="text-right">Aktif</TableHead>
-                    <TableHead className="text-right">Pendapatan</TableHead>
+                    <TableHead className="text-right">T1 (RM4)</TableHead>
+                    <TableHead className="text-right">T2 (RM1)</TableHead>
+                    <TableHead className="text-right">Jumlah</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -147,7 +149,9 @@ export const AdminAffiliateOverview = () => {
                           {a.activeCount}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right font-bold text-primary">RM{Number(a.total_earning).toFixed(0)}</TableCell>
+                      <TableCell className="text-right font-bold text-primary">RM{(a.activeCount * 4).toFixed(2)}</TableCell>
+                      <TableCell className="text-right font-medium text-muted-foreground">RM{(Math.max(0, a.referralCount - a.activeCount) * 1).toFixed(2)}</TableCell>
+                      <TableCell className="text-right font-bold text-primary">RM{Number(a.total_earning).toFixed(2)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

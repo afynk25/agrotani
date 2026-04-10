@@ -155,7 +155,7 @@ const Profil = () => {
             <Crown className="w-8 h-8 text-primary-foreground shrink-0" />
             <div>
               <p className="font-bold text-sm text-primary-foreground">Upgrade ke Pro & Mula Jana! 🚀</p>
-              <p className="text-xs text-primary-foreground/80">AI unlimited, scan tanaman, laporan PDF, affiliate — RM10 / 30 hari</p>
+              <p className="text-xs text-primary-foreground/80">AI unlimited, scan tanaman, laporan PDF, affiliate — RM20 / 30 hari</p>
             </div>
           </button>
         )}
@@ -179,7 +179,7 @@ const Profil = () => {
             </div>
             {daysLeft <= 7 && (
               <Button onClick={startCheckout} className="w-full mt-3 h-10 rounded-xl font-bold text-sm gap-2">
-                <Crown className="w-4 h-4" /> Renew Sekarang — RM10
+                <Crown className="w-4 h-4" /> Renew Sekarang — RM20
               </Button>
             )}
           </div>
@@ -190,7 +190,7 @@ const Profil = () => {
             <Crown className="w-8 h-8 text-foreground shrink-0" />
             <div>
               <p className="font-bold text-sm text-foreground">Naik Taraf Pro</p>
-              <p className="text-xs text-foreground/70">AI penuh, NDVI, GPS Map, Analytics — RM10 / 30 hari</p>
+              <p className="text-xs text-foreground/70">AI penuh, NDVI, GPS Map, Analytics — RM20 / 30 hari</p>
             </div>
           </button>
         ) : (

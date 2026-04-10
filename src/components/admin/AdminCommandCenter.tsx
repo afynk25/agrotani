@@ -61,7 +61,7 @@ export const AdminCommandCenter = () => {
 
     // National stats
     const proUsers = purchases.filter(p => p.is_active).length;
-    const totalRevenue = orders.reduce((s, o) => s + Number(o.harga), 0);
+    const totalRevenue = proUsers * 20 + orders.reduce((s, o) => s + Number(o.harga), 0);
     setNationalStats({
       totalFarmers: profiles.length,
       totalLand: Math.round(tanah.reduce((s, t) => s + Number(t.keluasan), 0) * 100) / 100,
@@ -204,7 +204,7 @@ export const AdminCommandCenter = () => {
           { label: "Pengguna Pro", value: nationalStats.proUsers.toString(), icon: Shield, color: "text-purple-500" },
           { label: "Amaran Penyakit", value: nationalStats.diseaseAlerts.toString(), icon: AlertTriangle, color: "text-destructive" },
           { label: "Jumlah Tempahan", value: nationalStats.totalOrders.toString(), icon: TrendingUp, color: "text-cyan-500" },
-          { label: "Hasil Jualan (RM)", value: `RM${nationalStats.totalRevenue.toLocaleString()}`, icon: TreePine, color: "text-emerald-600" },
+          { label: "Anggaran Hasil (RM)", value: `RM${nationalStats.totalRevenue.toLocaleString()}`, icon: TreePine, color: "text-emerald-600" },
         ].map(s => (
           <Card key={s.label} className="border border-border">
             <CardContent className="p-3 flex flex-col items-center text-center gap-1">
