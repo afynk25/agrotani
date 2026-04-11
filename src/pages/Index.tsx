@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { supabase } from "@/integrations/supabase/client";
 import { getSamplePrices } from "@/lib/gps-units";
+import { isAdminDemo, DEMO_FARM } from "@/lib/demo-data";
 import { useNavigate } from "react-router-dom";
 
 const PriceTicker = () => {
@@ -60,12 +61,21 @@ const Index = () => {
         supabase.from("agents").select("id").eq("user_id", user.id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle(),
       ]);
-      setStats({
-        keluasan: (tanahRes.data || []).reduce((s, t) => s + Number(t.keluasan), 0),
-        hasil: (hasilRes.data || []).reduce((s, h) => s + Number(h.hasil_kg), 0),
-        pendapatan: (hasilRes.data || []).reduce((s, h) => s + Number(h.pendapatan_rm), 0),
-        kos: (kosRes.data || []).reduce((s, k) => s + Number(k.jumlah_rm), 0),
-      });
+      if (isAdminDemo(user.email)) {
+        setStats({
+          keluasan: DEMO_FARM.keluasan,
+          hasil: DEMO_FARM.hasil,
+          pendapatan: DEMO_FARM.pendapatan,
+          kos: DEMO_FARM.kos,
+        });
+      } else {
+        setStats({
+          keluasan: (tanahRes.data || []).reduce((s, t) => s + Number(t.keluasan), 0),
+          hasil: (hasilRes.data || []).reduce((s, h) => s + Number(h.hasil_kg), 0),
+          pendapatan: (hasilRes.data || []).reduce((s, h) => s + Number(h.pendapatan_rm), 0),
+          kos: (kosRes.data || []).reduce((s, k) => s + Number(k.jumlah_rm), 0),
+        });
+      }
       setNama(profileRes.data?.nama || "");
       setIsAgent(!!agentRes.data);
       setIsAdmin(!!roleRes.data);
