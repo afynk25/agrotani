@@ -154,7 +154,7 @@ const Index = () => {
         {/* Quick Actions - Pakar & Kawalan Bendang */}
         <h2 className="text-lg font-bold text-foreground mb-3">Pakar & Kawalan Bendang</h2>
         <div className="flex flex-col gap-3 mb-6">
-          <QuickAction icon={Shield} label="Radar Wabak" description="Pantau serangan penyakit setempat (Heatmap)" path="/heatmap" variant="yellow" />
+          <QuickAction icon={Shield} label="Radar Wabak" description="Pantau serangan penyakit setempat (Heatmap)" path="/radar" variant="yellow" />
           <QuickAction icon={Bot} label="Sembang Pakcik Ejat" description={isPremium ? "Tanya petua otai (Unlimited)" : "Tanya petua otai (5 soalan/hari)"} path="/ai-advisor" variant="green" />
           <QuickAction icon={ClipboardList} label="E-Logbook MyGAP" description="Rekod aktiviti bendang via suara (Auto-Report)" path="/logbook" variant="accent" />
         </div>

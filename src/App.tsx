@@ -28,6 +28,8 @@ import VendorAgreement from "./pages/VendorAgreement";
 import KampungLogistik from "./pages/KampungLogistik";
 import HarvestTracker from "./pages/HarvestTracker";
 import Auth from "./pages/Auth";
+import RadarWabak from "./pages/RadarWabak";
+import Traceability from "./pages/Traceability";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -80,6 +82,8 @@ const AppRoutes = () => {
         <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
         <Route path="/logistik" element={<ProtectedRoute><KampungLogistik /></ProtectedRoute>} />
         <Route path="/harvest" element={<ProtectedRoute><HarvestTracker /></ProtectedRoute>} />
+        <Route path="/radar" element={<ProtectedRoute><RadarWabak /></ProtectedRoute>} />
+        <Route path="/traceability" element={<ProtectedRoute><Traceability /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       {user && <BottomNav />}
