@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Loader2, Wallet, ArrowDownCircle, ArrowUpCircle, Clock, Info, AlertTriangle, DollarSign, TrendingUp, Minus } from "lucide-react";
+import { isAdminDemo, DEMO_WALLET, generateDemoTransactions } from "@/lib/demo-data";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -41,7 +42,13 @@ const WalletPage = () => {
         setWallet(walletRes.data);
       }
 
-      setTransactions(txRes.data || []);
+      // Admin demo overlay
+      if (isAdminDemo(user.email)) {
+        setWallet({ ...(walletRes.data || {}), ...DEMO_WALLET });
+        setTransactions(generateDemoTransactions());
+      } else {
+        setTransactions(txRes.data || []);
+      }
 
       if (agentRes.data) {
         setIsAgent(true);
