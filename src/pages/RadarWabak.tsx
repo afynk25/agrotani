@@ -1,113 +1,289 @@
+import { useEffect, useState, useRef } from "react";
 import PageHeader from "@/components/PageHeader";
-import { Shield, AlertTriangle } from "lucide-react";
+import { Shield, AlertTriangle, Loader2, Filter } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { isAdminDemo } from "@/lib/demo-data";
+import { supabase } from "@/integrations/supabase/client";
+import { Card } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+
+interface DiseasePoint {
+  lat: number;
+  lon: number;
+  masalah: string;
+  negeri: string;
+  created_at: string;
+  severity: "kritikal" | "sederhana" | "rendah";
+}
+
+interface RegionSummary {
+  negeri: string;
+  count: number;
+  diseases: Record<string, number>;
+  severity: "kritikal" | "sederhana" | "rendah";
+}
+
+const NEGERI_COORDS: Record<string, [number, number]> = {
+  "Perlis": [6.45, 100.2],
+  "Kedah": [6.12, 100.37],
+  "Pulau Pinang": [5.41, 100.33],
+  "Perak": [4.59, 101.09],
+  "Selangor": [3.07, 101.5],
+  "Negeri Sembilan": [2.73, 101.94],
+  "Melaka": [2.19, 102.25],
+  "Johor": [1.49, 103.74],
+  "Pahang": [3.81, 103.32],
+  "Terengganu": [5.31, 103.13],
+  "Kelantan": [6.12, 102.24],
+  "Sabah": [5.98, 116.07],
+  "Sarawak": [2.47, 111.83],
+};
+
+const getSeverity = (count: number): "kritikal" | "sederhana" | "rendah" => {
+  if (count >= 5) return "kritikal";
+  if (count >= 2) return "sederhana";
+  return "rendah";
+};
+
+const severityColor = (s: string) => {
+  if (s === "kritikal") return { fill: "#ef4444", bg: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300", dot: "bg-red-500" };
+  if (s === "sederhana") return { fill: "#f97316", bg: "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300", dot: "bg-orange-500" };
+  return { fill: "#eab308", bg: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300", dot: "bg-yellow-500" };
+};
+
+const FitBounds = ({ points }: { points: DiseasePoint[] }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (points.length === 0) {
+      map.setView([4.2, 108.5], 6);
+      return;
+    }
+    const lats = points.map(p => p.lat);
+    const lons = points.map(p => p.lon);
+    map.fitBounds([
+      [Math.min(...lats) - 0.5, Math.min(...lons) - 0.5],
+      [Math.max(...lats) + 0.5, Math.max(...lons) + 0.5],
+    ]);
+  }, [points, map]);
+  return null;
+};
 
 const RadarWabak = () => {
   const { user } = useAuth();
-  const showDemo = isAdminDemo(user?.email);
+  const [loading, setLoading] = useState(true);
+  const [points, setPoints] = useState<DiseasePoint[]>([]);
+  const [regions, setRegions] = useState<RegionSummary[]>([]);
+  const [filterNegeri, setFilterNegeri] = useState("semua");
+
+  useEffect(() => {
+    if (!user) return;
+    const load = async () => {
+      setLoading(true);
+
+      // Fetch scan_history with disease data
+      const { data: scans } = await supabase
+        .from("scan_history")
+        .select("masalah, cadangan, created_at, user_id")
+        .not("masalah", "is", null);
+
+      if (!scans || scans.length === 0) {
+        setLoading(false);
+        return;
+      }
+
+      // Get profiles for location mapping
+      const userIds = [...new Set(scans.map(s => s.user_id))];
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, negeri")
+        .in("user_id", userIds);
+
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
+
+      // Build disease points
+      const diseasePoints: DiseasePoint[] = [];
+      const regionMap = new Map<string, { count: number; diseases: Record<string, number> }>();
+
+      scans.forEach(scan => {
+        const profile = profileMap.get(scan.user_id);
+        const negeri = profile?.negeri || "Lain-lain";
+        if (!negeri || negeri === "") return;
+
+        const coords = NEGERI_COORDS[negeri];
+        if (!coords) return;
+
+        // Add jitter for visual spread
+        const lat = coords[0] + (Math.random() - 0.5) * 0.8;
+        const lon = coords[1] + (Math.random() - 0.5) * 0.8;
+
+        const existing = regionMap.get(negeri) || { count: 0, diseases: {} };
+        existing.count++;
+        const disease = scan.masalah || "Tidak dikenal pasti";
+        existing.diseases[disease] = (existing.diseases[disease] || 0) + 1;
+        regionMap.set(negeri, existing);
+
+        diseasePoints.push({
+          lat, lon,
+          masalah: disease,
+          negeri,
+          created_at: scan.created_at,
+          severity: "rendah", // will be updated
+        });
+      });
+
+      // Calculate severity per region
+      const regionSummaries: RegionSummary[] = [];
+      regionMap.forEach((val, negeri) => {
+        const sev = getSeverity(val.count);
+        regionSummaries.push({ negeri, count: val.count, diseases: val.diseases, severity: sev });
+      });
+
+      // Update point severity based on region
+      diseasePoints.forEach(p => {
+        const region = regionSummaries.find(r => r.negeri === p.negeri);
+        if (region) p.severity = region.severity;
+      });
+
+      regionSummaries.sort((a, b) => b.count - a.count);
+      setPoints(diseasePoints);
+      setRegions(regionSummaries);
+      setLoading(false);
+    };
+    load();
+  }, [user]);
+
+  const filteredPoints = filterNegeri === "semua" ? points : points.filter(p => p.negeri === filterNegeri);
+  const filteredRegions = filterNegeri === "semua" ? regions : regions.filter(r => r.negeri === filterNegeri);
+  const totalCases = filteredRegions.reduce((s, r) => s + r.count, 0);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen pb-20 px-5 pt-6 max-w-lg mx-auto">
+        <PageHeader title="Radar Wabak" subtitle="Pantau serangan penyakit setempat" />
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
+
+  if (points.length === 0) {
+    return (
+      <div className="min-h-screen pb-20 px-5 pt-6 max-w-lg mx-auto">
+        <PageHeader title="Radar Wabak" subtitle="Pantau serangan penyakit setempat" />
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="w-20 h-20 rounded-3xl bg-accent flex items-center justify-center mb-5">
+            <Shield className="w-10 h-10 text-primary" />
+          </div>
+          <h2 className="text-xl font-extrabold text-foreground mb-2">Tiada Wabak Dikesan</h2>
+          <p className="text-sm text-muted-foreground">Belum ada laporan penyakit daripada imbasan AI.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen pb-20 px-5 pt-6 max-w-lg mx-auto">
       <PageHeader title="Radar Wabak" subtitle="Pantau serangan penyakit setempat" />
 
-      {showDemo ? (
-        <div className="space-y-4">
-          <h2 className="text-lg font-extrabold text-foreground text-center">
-            Peta Serangan Ulat Batang & Karah Padi (Live)
-          </h2>
-
-          {/* Map placeholder with heatmap zones */}
-          <div className="relative w-full rounded-2xl overflow-hidden border border-border bg-card" style={{ aspectRatio: "4/3" }}>
-            {/* Base map image - Malaysia outline */}
-            <div className="absolute inset-0 bg-gradient-to-br from-emerald-100 to-emerald-50 dark:from-emerald-950 dark:to-emerald-900">
-              {/* Simplified Perak region representation */}
-              <svg viewBox="0 0 400 300" className="w-full h-full opacity-30">
-                <path d="M120,80 L180,60 L220,70 L260,90 L280,130 L270,180 L240,220 L200,240 L160,230 L130,200 L110,160 L100,120 Z" fill="hsl(var(--primary))" opacity="0.3" stroke="hsl(var(--primary))" strokeWidth="1.5" />
-                <text x="180" y="155" fontSize="12" fill="hsl(var(--foreground))" textAnchor="middle" fontWeight="bold" opacity="0.5">PERAK</text>
-                {/* State borders suggestion */}
-                <path d="M80,40 L320,40 L340,100 L330,200 L300,260 L100,270 L70,200 L60,100 Z" fill="none" stroke="hsl(var(--border))" strokeWidth="1" strokeDasharray="4,4" />
-                <text x="90" y="55" fontSize="8" fill="hsl(var(--muted-foreground))" opacity="0.6">KEDAH</text>
-                <text x="300" y="250" fontSize="8" fill="hsl(var(--muted-foreground))" opacity="0.6">SELANGOR</text>
-              </svg>
-            </div>
-
-            {/* Heatmap Zone 1: Bagan Serai */}
-            <div className="absolute" style={{ top: "30%", left: "35%", transform: "translate(-50%, -50%)" }}>
-              <div className="relative">
-                <div className="w-20 h-20 rounded-full bg-red-500/20 animate-pulse" />
-                <div className="absolute inset-2 rounded-full bg-red-500/30" />
-                <div className="absolute inset-4 rounded-full bg-red-500/50" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <AlertTriangle className="w-5 h-5 text-red-600" />
-                </div>
-              </div>
-              <p className="text-[10px] font-bold text-red-700 dark:text-red-400 text-center mt-1 bg-background/80 rounded px-1">Bagan Serai</p>
-            </div>
-
-            {/* Heatmap Zone 2: Sungai Siput */}
-            <div className="absolute" style={{ top: "55%", left: "60%", transform: "translate(-50%, -50%)" }}>
-              <div className="relative">
-                <div className="w-16 h-16 rounded-full bg-red-500/15 animate-pulse" style={{ animationDelay: "0.5s" }} />
-                <div className="absolute inset-2 rounded-full bg-red-500/25" />
-                <div className="absolute inset-4 rounded-full bg-red-500/40" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <AlertTriangle className="w-4 h-4 text-red-600" />
-                </div>
-              </div>
-              <p className="text-[10px] font-bold text-red-700 dark:text-red-400 text-center mt-1 bg-background/80 rounded px-1">Sg. Siput</p>
-            </div>
-
-            {/* Heatmap Zone 3: Kerian */}
-            <div className="absolute" style={{ top: "25%", left: "55%", transform: "translate(-50%, -50%)" }}>
-              <div className="relative">
-                <div className="w-14 h-14 rounded-full bg-orange-500/20 animate-pulse" style={{ animationDelay: "1s" }} />
-                <div className="absolute inset-2 rounded-full bg-orange-500/30" />
-                <div className="absolute inset-3 rounded-full bg-orange-500/45" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <AlertTriangle className="w-4 h-4 text-orange-600" />
-                </div>
-              </div>
-              <p className="text-[10px] font-bold text-orange-700 dark:text-orange-400 text-center mt-1 bg-background/80 rounded px-1">Kerian</p>
-            </div>
-
-            {/* Legend */}
-            <div className="absolute bottom-2 right-2 bg-background/90 rounded-xl p-2 border border-border text-[9px] space-y-1">
-              <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-red-500" /> <span className="text-foreground font-semibold">Kritikal</span></div>
-              <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-orange-500" /> <span className="text-foreground font-semibold">Sederhana</span></div>
-              <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-yellow-500" /> <span className="text-foreground font-semibold">Rendah</span></div>
-            </div>
-          </div>
-
-          {/* Alert cards */}
-          <div className="space-y-2">
-            {[
-              { daerah: "Bagan Serai", perosak: "Ulat Batang Padi", tahap: "Kritikal", kawasan: "120 Ha", color: "bg-red-500" },
-              { daerah: "Sungai Siput", perosak: "Karah Padi (Blast)", tahap: "Kritikal", kawasan: "85 Ha", color: "bg-red-500" },
-              { daerah: "Kerian", perosak: "Ulat Batang Padi", tahap: "Sederhana", kawasan: "45 Ha", color: "bg-orange-500" },
-            ].map((a) => (
-              <div key={a.daerah} className="bg-card rounded-xl border border-border p-3 flex items-center gap-3">
-                <div className={`w-3 h-3 rounded-full ${a.color} shrink-0`} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-foreground">{a.daerah} — {a.perosak}</p>
-                  <p className="text-[10px] text-muted-foreground">Kawasan terjejas: {a.kawasan}</p>
-                </div>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${a.tahap === "Kritikal" ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300" : "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300"}`}>
-                  {a.tahap}
-                </span>
-              </div>
+      {/* Filter */}
+      <div className="flex items-center gap-2 mb-4">
+        <Filter className="w-4 h-4 text-muted-foreground" />
+        <Select value={filterNegeri} onValueChange={setFilterNegeri}>
+          <SelectTrigger className="h-9 rounded-xl text-xs flex-1">
+            <SelectValue placeholder="Semua Negeri" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="semua">Semua Negeri</SelectItem>
+            {regions.map(r => (
+              <SelectItem key={r.negeri} value={r.negeri}>{r.negeri} ({r.count})</SelectItem>
             ))}
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <div className="w-20 h-20 rounded-3xl bg-farm-yellow-light flex items-center justify-center mb-5">
-            <Shield className="w-10 h-10 text-farm-yellow" />
-          </div>
-          <h1 className="text-2xl font-extrabold text-foreground mb-3">Radar Wabak Nasional</h1>
-          <p className="text-sm text-muted-foreground">Tiada data wabak untuk dipaparkan buat masa ini.</p>
-        </div>
-      )}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-2 mb-4">
+        <Card className="p-3 text-center">
+          <p className="text-2xl font-extrabold text-foreground">{totalCases}</p>
+          <p className="text-[10px] text-muted-foreground">Jumlah Kes</p>
+        </Card>
+        <Card className="p-3 text-center">
+          <p className="text-2xl font-extrabold text-red-600">{filteredRegions.filter(r => r.severity === "kritikal").length}</p>
+          <p className="text-[10px] text-muted-foreground">Zon Kritikal</p>
+        </Card>
+        <Card className="p-3 text-center">
+          <p className="text-2xl font-extrabold text-foreground">{filteredRegions.length}</p>
+          <p className="text-[10px] text-muted-foreground">Negeri Terjejas</p>
+        </Card>
+      </div>
+
+      {/* Leaflet Map */}
+      <div className="rounded-2xl overflow-hidden border border-border mb-4" style={{ height: 300 }}>
+        <MapContainer
+          center={[4.2, 108.5]}
+          zoom={6}
+          style={{ height: "100%", width: "100%" }}
+          scrollWheelZoom={false}
+          attributionControl={false}
+        >
+          <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          <FitBounds points={filteredPoints} />
+          {filteredPoints.map((p, i) => {
+            const color = severityColor(p.severity);
+            return (
+              <CircleMarker
+                key={i}
+                center={[p.lat, p.lon]}
+                radius={p.severity === "kritikal" ? 12 : p.severity === "sederhana" ? 9 : 6}
+                pathOptions={{
+                  color: color.fill,
+                  fillColor: color.fill,
+                  fillOpacity: 0.5,
+                  weight: 2,
+                }}
+              >
+                <Popup>
+                  <div className="text-xs">
+                    <p className="font-bold">{p.masalah}</p>
+                    <p className="text-muted-foreground">{p.negeri}</p>
+                    <p className="text-muted-foreground">{new Date(p.created_at).toLocaleDateString("ms-MY")}</p>
+                  </div>
+                </Popup>
+              </CircleMarker>
+            );
+          })}
+        </MapContainer>
+      </div>
+
+      {/* Legend */}
+      <div className="flex items-center gap-4 mb-4 justify-center">
+        <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-red-500" /><span className="text-[10px] font-semibold text-foreground">Kritikal (≥5)</span></div>
+        <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-orange-500" /><span className="text-[10px] font-semibold text-foreground">Sederhana (2-4)</span></div>
+        <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-yellow-500" /><span className="text-[10px] font-semibold text-foreground">Rendah (1)</span></div>
+      </div>
+
+      {/* Region alerts */}
+      <h3 className="text-sm font-bold text-foreground mb-2">Senarai Zon Terjejas</h3>
+      <div className="space-y-2">
+        {filteredRegions.map(r => {
+          const color = severityColor(r.severity);
+          const topDisease = Object.entries(r.diseases).sort((a, b) => b[1] - a[1])[0];
+          return (
+            <Card key={r.negeri} className="p-3 flex items-center gap-3">
+              <div className={`w-3 h-3 rounded-full ${color.dot} shrink-0`} />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold text-foreground">{r.negeri} — {topDisease?.[0] || "Pelbagai"}</p>
+                <p className="text-[10px] text-muted-foreground">{r.count} kes dilaporkan • {Object.keys(r.diseases).length} jenis penyakit</p>
+              </div>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${color.bg}`}>
+                {r.severity.charAt(0).toUpperCase() + r.severity.slice(1)}
+              </span>
+            </Card>
+          );
+        })}
+      </div>
     </div>
   );
 };
