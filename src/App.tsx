@@ -30,6 +30,7 @@ import HarvestTracker from "./pages/HarvestTracker";
 import Auth from "./pages/Auth";
 import RadarWabak from "./pages/RadarWabak";
 import Traceability from "./pages/Traceability";
+import Logbook from "./pages/Logbook";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -84,6 +85,7 @@ const AppRoutes = () => {
         <Route path="/harvest" element={<ProtectedRoute><HarvestTracker /></ProtectedRoute>} />
         <Route path="/radar" element={<ProtectedRoute><RadarWabak /></ProtectedRoute>} />
         <Route path="/traceability" element={<ProtectedRoute><Traceability /></ProtectedRoute>} />
+        <Route path="/logbook" element={<ProtectedRoute><Logbook /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       {user && <BottomNav />}
