@@ -92,7 +92,7 @@ const Index = () => {
             <div>
               <p className="text-primary-foreground/70 text-sm font-medium">Selamat Datang 👋</p>
               <h1 className="text-2xl font-extrabold text-primary-foreground mt-1">
-                {nama || "Smart Farm AI"}
+                {nama || "Agrotani.my"}
               </h1>
             </div>
             {isPremium && (

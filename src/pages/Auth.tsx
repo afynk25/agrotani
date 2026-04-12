@@ -62,7 +62,7 @@ const Auth = () => {
           <div className="w-16 h-16 rounded-2xl gradient-hero flex items-center justify-center mb-4">
             <Wheat className="w-8 h-8 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-extrabold text-foreground">Smart Farm AI</h1>
+          <h1 className="text-2xl font-extrabold text-foreground">Agrotani.my</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {isLogin ? "Log masuk ke akaun anda" : "Daftar akaun baru"}
           </p>
