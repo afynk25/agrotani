@@ -30,7 +30,7 @@ serve(async (req) => {
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
-      line_items: [{ price: "price_1TGVMu01bzIAuihSEUGBRVkK", quantity: 1 }],
+      line_items: [{ price: "price_1TLCxv01bzIAuihSOQgRx02r", quantity: 1 }],
       mode: "payment",
       allow_promotion_codes: true,
       payment_method_types: ["card", "fpx"],
@@ -52,7 +52,7 @@ serve(async (req) => {
     
     await serviceClient.from("purchases").insert({
       user_id: user.id,
-      amount: 10,
+      amount: 20,
       currency: "myr",
       stripe_session_id: session.id,
       expires_at: expiresAt,
